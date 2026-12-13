@@ -1,0 +1,20 @@
+{
+  "name": "لينا — قايمة تجهيز الجواز",
+  "short_name": "لينا",
+  "lang": "ar-EG",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#04060f",
+  "theme_color": "#04060f",
+  "description": "قايمة تجهيز الجواز لك ولشريكك في مكان واحد: بنود، ميزانية، ورقة قايمة، وقائمة منقولات.",
+  "categories": ["productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
