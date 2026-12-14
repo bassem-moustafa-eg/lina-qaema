@@ -436,13 +436,79 @@
             if (root === pair[0]) a.className = 'is-on';
             nav.appendChild(a);
         });
+        document.body.classList.remove('has-docbar');
         view(app, parts.slice(1));
         if (path !== '/start') app.appendChild(nav);
+        syncInstallFab(app);
     }
 
     window.addEventListener('hashchange', render);
 
     /* ---------------- start (onboarding) ---------------- */
+
+    var GOVS = [
+        ['القاهرة', 30.04, 31.24], ['الجيزة', 30.01, 31.21], ['الإسكندرية', 31.20, 29.92],
+        ['القليوبية', 30.46, 31.18], ['الشرقية', 30.59, 31.50], ['الدقهلية', 31.04, 31.38],
+        ['كفر الشيخ', 31.11, 30.94], ['الغربية', 30.79, 31.00], ['المنوفية', 30.55, 31.01],
+        ['البحيرة', 31.03, 30.47], ['دمياط', 31.42, 31.81], ['بورسعيد', 31.26, 32.30],
+        ['الإسماعيلية', 30.60, 32.27], ['السويس', 29.97, 32.53], ['شمال سيناء', 31.13, 33.80],
+        ['جنوب سيناء', 28.24, 33.62], ['الفيوم', 29.31, 30.84], ['بني سويف', 29.07, 31.10],
+        ['المنيا', 28.09, 30.75], ['أسيوط', 27.18, 31.18], ['سوهاج', 26.56, 31.69],
+        ['قنا', 26.16, 32.72], ['الأقصر', 25.69, 32.64], ['أسوان', 24.09, 32.90],
+        ['البحر الأحمر', 27.26, 33.81], ['الوادي الجديد', 25.44, 30.55], ['مطروح', 31.35, 27.24]
+    ];
+
+    function govCoord(name) {
+        var target = String(name || '').trim();
+        for (var i = 0; i < GOVS.length; i++) if (GOVS[i][0] === target) return GOVS[i];
+        return null;
+    }
+
+    function nearestGovs(name, count) {
+        var base = govCoord(name);
+        if (!base) return [];
+        var out = [];
+        for (var i = 0; i < GOVS.length; i++) {
+            if (GOVS[i][0] === base[0]) continue;
+            var dLat = (GOVS[i][1] - base[1]) * 111;
+            var dLon = (GOVS[i][2] - base[2]) * 111 * Math.cos(base[1] * Math.PI / 180);
+            out.push({ name: GOVS[i][0], km: Math.round(Math.sqrt(dLat * dLat + dLon * dLon)) });
+        }
+        out.sort(function (a, b) { return a.km - b.km; });
+        return out.slice(0, count || 3);
+    }
+
+    function govSelect(current) {
+        var sel = h('select', 'select');
+        var ph = h('option', '', 'اختار محافظتك');
+        ph.value = '';
+        sel.appendChild(ph);
+        GOVS.forEach(function (g) {
+            var o = h('option', '', g[0]);
+            o.value = g[0];
+            if (current === g[0]) o.selected = true;
+            sel.appendChild(o);
+        });
+        return sel;
+    }
+
+    function cityOf(obj) {
+        var c = String((obj && (obj.city || obj.area)) || '');
+        if (/كل المحافظات|أي محافظة|اى محافظة|جميع المحافظات|^مصر$/.test(c.trim())) return '';
+        for (var i = 0; i < GOVS.length; i++) if (c.indexOf(GOVS[i][0]) > -1) return GOVS[i][0];
+        return c ? c.trim() : '';
+    }
+
+    function splitByCity(list, myCity, nearNames) {
+        var same = [], near = [];
+        list.forEach(function (item) {
+            var c = cityOf(item);
+            if (!c) { same.push(item); return; }
+            if (myCity && c === myCity) { same.push(item); return; }
+            if (nearNames.indexOf(c) > -1) { near.push(item); return; }
+        });
+        return { same: same, near: near };
+    }
 
     routes['start'] = function (root) {
         var card = h('div', 'card stack');
@@ -472,6 +538,17 @@
         weddingWrap.appendChild(partnerInput.wrap);
         weddingWrap.appendChild(dateInput.wrap);
 
+        var citySel = h('select', 'select');
+        var phOpt = h('option', '', lang() === 'en' ? 'Choose your governorate' : 'اختار محافظتك');
+        phOpt.value = '';
+        citySel.appendChild(phOpt);
+        GOVS.forEach(function (g) {
+            var o = h('option', '', g[0]);
+            o.value = g[0];
+            citySel.appendChild(o);
+        });
+        if (S.profile && S.profile.city) citySel.value = S.profile.city;
+
         var err = h('p', 'error', '');
         var btn = h('button', 'btn btn-wide', t('start'));
         btn.type = 'button';
@@ -481,12 +558,14 @@
             var phone = phoneInput.input.value.trim().replace(/[\s\-()]/g, '');
             if (name.length < 2) { nameInput.input.className = 'input bad'; err.textContent = t('required'); return; }
             if (!/^[0-9]{8,15}$/.test(phone.replace(/^\+/, ''))) { phoneInput.input.className = 'input bad'; err.textContent = t('phoneBad'); return; }
+            if (!citySel.value) { err.textContent = lang() === 'en' ? 'Pick your governorate first.' : 'اختار محافظتك الأول، عشان نوريك اللي قريب منك.'; return; }
             S.profile = {
                 name: name,
                 phone: phone,
                 accountType: accountType,
                 partnerName: accountType === 'merchant' ? '' : partnerInput.input.value.trim(),
                 weddingDate: accountType === 'merchant' ? '' : dateInput.input.value,
+                city: citySel.value,
                 idNumber: ''
             };
             if (accountType === 'merchant' && !S.merchant) S.merchant = { name: name, phone: phone, type: 'furniture', products: [] };
@@ -501,6 +580,7 @@
 
         card.appendChild(nameInput.wrap);
         card.appendChild(phoneInput.wrap);
+        card.appendChild(field(lang() === 'en' ? 'Your governorate' : 'محافظتك', citySel));
         card.appendChild(weddingWrap);
         card.appendChild(err);
         card.appendChild(btn);
@@ -537,11 +617,77 @@
         }
         var tot = totals();
 
+        if (!p.city) {
+            var cityBanner = h('div', 'card stack');
+            cityBanner.appendChild(h('h2', '', lang() === 'en' ? 'Pick your governorate' : 'اختار محافظتك'));
+            cityBanner.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'So we show the shops and places near you first.'
+                : 'عشان نوريك التجار والأماكن اللي قريبة منك الأول، والبعيد ما يزحمكش.'));
+            var bannerSel = govSelect('');
+            cityBanner.appendChild(bannerSel);
+            var bannerBtn = h('button', 'btn btn-soft btn-sm', t('save'));
+            bannerBtn.type = 'button';
+            bannerBtn.addEventListener('click', function () {
+                if (!bannerSel.value) { toast(lang() === 'en' ? 'Pick a governorate first.' : 'اختار محافظة الأول'); return; }
+                S.profile.city = bannerSel.value;
+                save();
+                toast(t('saved'));
+                render();
+            });
+            cityBanner.appendChild(bannerBtn);
+            root.appendChild(cityBanner);
+        }
+
+        var partnerEntry = h('div', 'card row');
+        var partnerEntryMain = h('div', 'item-main');
+        partnerEntryMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Partner and linking' : 'الشريك وربط الحسابين'));
+        var partnerLine;
+        if (p.partnerFrom && p.partnerFrom.code) {
+            partnerLine = (lang() === 'en' ? 'Linked with ' : 'مربوط بـ ') + (p.partnerName || p.partnerFrom.ownerName || '') + ' · ' + (lang() === 'en' ? 'code ' : 'كود ') + p.partnerFrom.code;
+        } else if (p.partnerName) {
+            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' (not linked yet) - send the code' : ' (لسه مش مربوط) — ابعت الكود');
+        } else {
+            partnerLine = (lang() === 'en' ? 'Invite code, partner name, link the two accounts.' : 'كود دعوة، اسم الشريك، وربط الحسابين.');
+        }
+        partnerEntryMain.appendChild(h('div', 'item-sub', partnerLine));
+        partnerEntry.appendChild(partnerEntryMain);
+        var partnerEntryBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
+        partnerEntryBtn.type = 'button';
+        partnerEntryBtn.addEventListener('click', function () { go('#/partner'); });
+        partnerEntry.appendChild(partnerEntryBtn);
+
+        root.appendChild(partnerEntry);
+
+        var depositEntry = h('div', 'card row');
+        var depMain = h('div', 'item-main');
+        depMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Deposit record' : 'سجل العربون'));
+        depMain.appendChild(h('div', 'item-sub', (S.deposit && S.deposit.amount
+            ? (lang() === 'en' ? 'Paid: ' : 'دفعت: ') + money(S.deposit.amount) + ' ' + cur() + (S.deposit.vendor ? ' · ' + S.deposit.vendor : '')
+            : (lang() === 'en' ? 'Record the deposit and what comes back if you cancel.' : 'سجّل العربون واعرف بيرجع منه كام لو ألغيت.'))));
+        depositEntry.appendChild(depMain);
+        var depBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
+        depBtn.type = 'button';
+        depBtn.addEventListener('click', function () { go('#/deposit'); });
+        depositEntry.appendChild(depBtn);
+        root.appendChild(depositEntry);
+
+        var logEntry = h('div', 'card row');
+        var logMain = h('div', 'item-main');
+        logMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Warranties and price log' : 'الضمان وسجل الأسعار'));
+        logMain.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Warranty expiry and every price change.' : 'انتهاء الضمان وكل تغيير في السعر.')));
+        logEntry.appendChild(logMain);
+        var logBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
+        logBtn.type = 'button';
+        logBtn.addEventListener('click', function () { go('#/log'); });
+        logEntry.appendChild(logBtn);
+        root.appendChild(logEntry);
+
         var hero = h('div', 'hero');
         var top = h('div', 'hero-top');
         top.appendChild(h('div', 'avatar', (p.name || 'ل').trim().charAt(0)));
         var who = h('div');
         who.appendChild(h('div', 'hero-name', p.name));
+        who.appendChild(h('div', 'tiny', (roleOf() === 'bride' ? 'يا قمراية' : 'يا صاحبي')));
         who.appendChild(h('div', 'hero-meta', p.phone || ''));
         var meta = h('div', 'tiny');
         var bits = [t(p.accountType || 'groom')];
@@ -613,6 +759,8 @@
             empty.appendChild(h('span', '', lang() === 'en'
                 ? 'Add the first item and Lina keeps the price, the invoice and the warranty for you.'
                 : 'ابدأ بأول بند، وLina هتحفظ لك السعر والفاتورة والضمان.'));
+            empty.style.cursor = 'pointer';
+            empty.addEventListener('click', function () { openItem(null); });
             root.appendChild(empty);
             return;
         }
@@ -745,6 +893,7 @@
         var sub = h('div', 'item-sub');
         sub.appendChild(h('span', '', t('qty') + ': ' + money(it.qty || 1)));
         if (it.who) sub.appendChild(h('span', '', it.who));
+        if (it.pricedAt) sub.appendChild(h('span', 'tiny', (lang() === 'en' ? 'priced ' : 'السعر بتاريخ ') + formatDeedDate(String(it.pricedAt).slice(0, 10), false)));
         if (it.invoice) sub.appendChild(h('span', '', '📎 ' + t('invoice')));
         if (it.warranty && (it.warranty.years || it.warranty.place)) sub.appendChild(h('span', '', '🛡 ' + (it.warranty.years ? money(it.warranty.years) + ' ' + (lang() === 'en' ? 'y' : 'سنة') : '') + (it.warranty.place ? ' · ' + it.warranty.place : '')));
         if (it.history && it.history.length) sub.appendChild(h('span', 'badge', '↕ ' + it.history.length));
@@ -753,6 +902,13 @@
         var price = h('div', 'item-price', it.price ? money(it.price) : '—');
         row.appendChild(price);
         if (it.paid) row.appendChild(h('span', 'badge ok', t('paidFlag')));
+        var editHint = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Edit' : 'تعديل');
+        editHint.type = 'button';
+        editHint.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openItem(it.id);
+        });
+        row.appendChild(editHint);
         row.addEventListener('click', function () { openItem(it.id); });
         return row;
     }
@@ -780,6 +936,25 @@
                 catSel.appendChild(o);
             });
             sheet.appendChild(field(t('category'), catSel));
+
+            var goldRow = h('div', 'row');
+            var gramsInput = textInput(lang() === 'en' ? 'Weight (gram)' : 'الوزن (جرام)', 'number', '');
+            gramsInput.input.value = (draft.gold && draft.gold.grams) || '';
+            var karatSel = h('select', 'select');
+            ['18', '21', '24'].forEach(function (k) {
+                var ko = h('option', '', k);
+                ko.value = k;
+                if (draft.gold && String(draft.gold.karat) === k) ko.selected = true;
+                karatSel.appendChild(ko);
+            });
+            goldRow.appendChild(gramsInput.wrap);
+            goldRow.appendChild(field(lang() === 'en' ? 'Karat' : 'العيار', karatSel));
+            var goldField = field(lang() === 'en' ? 'Gold details' : 'بيانات الدهب (وزن وعيار)', goldRow);
+            goldField.style.display = draft.cat === 'gold' ? '' : 'none';
+            catSel.addEventListener('change', function () {
+                goldField.style.display = catSel.value === 'gold' ? '' : 'none';
+            });
+            sheet.appendChild(goldField);
 
             var row1 = h('div', 'row');
             var qtyInput = textInput(t('qty'), 'number', '1');
@@ -889,6 +1064,10 @@
                 draft.cat = catSel.value;
                 draft.qty = Number(qtyInput.input.value) || 1;
                 draft.price = newPrice;
+                draft.gold = catSel.value === 'gold'
+                    ? { grams: Number(gramsInput.input.value) || 0, karat: karatSel.value }
+                    : null;
+                if (!draft.pricedAt || (existing && Number(existing.price) !== newPrice)) draft.pricedAt = new Date().toISOString();
                 draft.who = whoInput.input.value.trim();
                 draft.paid = paidBox.checked;
                 draft.priority = prioBox.checked;
@@ -910,6 +1089,7 @@
                 var del = h('button', 'btn btn-danger btn-wide', t('remove'));
                 del.type = 'button';
                 del.addEventListener('click', function () {
+                    if (!confirm(lang() === 'en' ? 'Delete this item for good?' : 'تحذف البند ده خالص؟')) return;
                     S.items = S.items.filter(function (x) { return x.id !== existing.id; });
                     save();
                     close();
@@ -956,6 +1136,190 @@
     }
 
     /* ---------------- settings ---------------- */
+
+    function buildPartnerCard() {
+        var p = S.profile || {};
+        var card = h('div', 'card stack');
+        card.appendChild(h('h2', '', t('partner')));
+        card.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Every person has their own account: their own email and their own password. The invite link never opens a shared account - it only takes your partner to make their own account, and the two accounts link only after both agree. Your list, photos and invoices are not visible to anyone else, not even your partner.'
+            : 'كل واحد ليه حسابه هو: إيميل وباسورد بتوعه. لينك الدعوة مش بيفتح حساب مشترك — بيوصّل شريكك إنه يعمل حسابه هو بنفسه، والربط بين الحسابين بيحصل بموافقة الطرفين بس. قايمتك وصورك وفواتيرك محدش بيشوفها، ولا شريكك نفسه.'));
+        if (p.partnerName) {
+            card.appendChild(h('div', 'kv', p.partnerName + ' · ' + (p.partnerPhone || '')));
+            if (p.inviteCode) {
+                card.appendChild(h('div', 'kv', t('inviteCode') + ': ' + p.inviteCode));
+                card.appendChild(h('p', 'muted', t('partnerPending')));
+            } else {
+                card.appendChild(h('p', 'muted', lang() === 'en' ? 'Add your partner phone so we can make the invite code.' : 'كمّل رقم شريكك عشان نعمل كود الدعوة.'));
+            }
+            if (p.inviteCode) {
+                var wa = h('a', 'btn btn-soft', t('shareWhatsapp'));
+                wa.href = whatsappLink(p);
+                wa.target = '_blank';
+                wa.rel = 'noopener';
+                card.appendChild(wa);
+            }
+            var changeBtn = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Change partner details' : 'تعديل بيانات الشريك');
+            changeBtn.type = 'button';
+            changeBtn.addEventListener('click', openPartnerSheet);
+            card.appendChild(changeBtn);
+        } else {
+            var addP = h('button', 'btn btn-soft', t('addPartner'));
+            addP.type = 'button';
+            addP.addEventListener('click', openPartnerSheet);
+            card.appendChild(addP);
+        }
+        var haveCode = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'I have an invite code' : 'عندي كود دعوة');
+        haveCode.type = 'button';
+        haveCode.addEventListener('click', openAcceptInvite);
+        card.appendChild(haveCode);
+        if (p.partnerFrom && p.partnerFrom.code) {
+            card.appendChild(h('div', 'kv', (lang() === 'en' ? 'Linked with code ' : 'مربوط بكود ') + p.partnerFrom.code + (p.partnerFrom.ownerName ? ' — ' + p.partnerFrom.ownerName : '')));
+            card.appendChild(h('p', 'muted', lang() === 'en' ? 'You accepted this link yourself. Nothing of yours is shared.' : 'الربط ده إنت اللي قبلته بنفسك. مفيش أي حاجة من بياناتك بتتشارك.'));
+            var unlink = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Remove the link' : 'إلغاء الربط');
+            unlink.type = 'button';
+            unlink.addEventListener('click', function () {
+                S.profile.partnerFrom = null;
+                S.profile.partnerName = '';
+                S.profile.partnerPhone = '';
+                S.profile.inviteCode = '';
+                save();
+                toast(lang() === 'en' ? 'Link removed. Access is cut now.' : 'الربط اتلغى. الوصول اتقطع دلوقتي.');
+                render();
+            });
+            card.appendChild(unlink);
+        }
+        return card;
+    }
+
+    routes['log'] = function (root) {
+        root.appendChild(h('h1', '', lang() === 'en' ? 'Warranties and price log' : 'الضمان وسجل الأسعار'));
+        root.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Every warranty you recorded, and every price change, in one place.'
+            : 'كل ضمان سجلته، وكل تغيير في الأسعار، في مكان واحد.'));
+
+        var warCard = h('div', 'card stack');
+        warCard.appendChild(h('h2', '', lang() === 'en' ? 'Warranties' : 'الضمان'));
+        var withWarranty = S.items.filter(function (it) { return it.warranty && (it.warranty.years || it.warranty.place); });
+        if (!withWarranty.length) {
+            warCard.appendChild(h('p', 'muted', lang() === 'en' ? 'No warranty recorded yet. Add it from any item.' : 'مفيش ضمان متسجل لسه. ضيفه من أي بند.'));
+        } else {
+            withWarranty.forEach(function (it) {
+                var years = Number(it.warranty.years) || 0;
+                var line = h('div', 'kv');
+                var txt = it.name;
+                if (years) {
+                    var base = it.pricedAt ? new Date(it.pricedAt) : null;
+                    if (base) {
+                        var end = new Date(base);
+                        end.setFullYear(end.getFullYear() + years);
+                        var left = Math.round((end - new Date()) / 86400000);
+                        txt += ' · ' + years + (lang() === 'en' ? ' year(s)' : ' سنة') + ' · ' + (lang() === 'en' ? 'ends ' : 'ينتهي ') + end.toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn');
+                        if (left < 0) txt += (lang() === 'en' ? ' (expired)' : ' (خلص)');
+                        else if (left <= 60) txt += (lang() === 'en' ? ' (left ' + left + ' days)' : ' (فاضل ' + left + ' يوم)');
+                    } else {
+                        txt += ' · ' + years + (lang() === 'en' ? ' year(s)' : ' سنة');
+                    }
+                }
+                if (it.warranty.place) txt += ' · ' + it.warranty.place;
+                line.textContent = txt;
+                warCard.appendChild(line);
+            });
+        }
+        root.appendChild(warCard);
+
+        var priceCard = h('div', 'card stack');
+        priceCard.appendChild(h('h2', '', lang() === 'en' ? 'Price log' : 'سجل الأسعار'));
+        var any = false;
+        S.items.forEach(function (it) {
+            var hist = it.history || [];
+            if (!hist.length && !it.pricedAt) return;
+            any = true;
+            priceCard.appendChild(h('div', 'item-name', it.name + ' — ' + money(it.price) + ' ' + cur()));
+            var sub = h('div', 'item-sub');
+            sub.textContent = (lang() === 'en' ? 'Price dated ' : 'السعر بتاريخ ') + (it.pricedAt ? formatDeedDate(String(it.pricedAt).slice(0, 10), false) : '—');
+            priceCard.appendChild(sub);
+            hist.slice().reverse().forEach(function (ev) {
+                priceCard.appendChild(h('div', 'kv', money(ev.from) + ' → ' + money(ev.to) + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn')));
+            });
+        });
+        if (!any) priceCard.appendChild(h('p', 'muted', lang() === 'en' ? 'No prices recorded yet.' : 'مفيش أسعار متسجلة لسه.'));
+        root.appendChild(priceCard);
+    };
+
+    routes['deposit'] = function (root) {
+        root.appendChild(h('h1', '', lang() === 'en' ? 'Deposit record' : 'سجل العربون'));
+        root.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Record what you paid as a deposit, and see what comes back if you cancel. The tiers below are the usual market practice, and what counts is what you agreed with the supplier.'
+            : 'سجّل العربون اللي دفعته، وشوف بيرجع منه كام لو ألغيت. السلّم اللي تحت هو المتعارف عليه في السوق، والعبرة باللي اتفقت عليه مع المورد.'));
+        if (!S.deposit) S.deposit = { amount: 0, date: todayISO(), vendor: '', total: 0 };
+        var d = S.deposit;
+
+        var card = h('div', 'card stack');
+        var amtInput = textInput(lang() === 'en' ? 'Deposit paid' : 'العربون المدفوع', 'number', '0');
+        amtInput.input.value = d.amount || '';
+        var totInput = textInput(lang() === 'en' ? 'Total price' : 'السعر الكلي', 'number', '0');
+        totInput.input.value = d.total || '';
+        var rowA = h('div', 'row');
+        rowA.appendChild(amtInput.wrap);
+        rowA.appendChild(totInput.wrap);
+        card.appendChild(rowA);
+        var venInput = textInput(lang() === 'en' ? 'Paid to' : 'دفعته لمين', 'text', '');
+        venInput.input.value = d.vendor || '';
+        card.appendChild(venInput.wrap);
+        var dateInput = textInput(lang() === 'en' ? 'Date paid' : 'تاريخ الدفع', 'date', '');
+        dateInput.input.value = d.date || '';
+        card.appendChild(dateInput.wrap);
+        var saveBtn = h('button', 'btn btn-soft btn-sm', t('save'));
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', function () {
+            S.deposit = {
+                amount: Number(amtInput.input.value) || 0,
+                total: Number(totInput.input.value) || 0,
+                vendor: venInput.input.value.trim(),
+                date: dateInput.input.value
+            };
+            save();
+            toast(t('saved'));
+            render();
+        });
+        card.appendChild(saveBtn);
+        root.appendChild(card);
+
+        var wed = S.profile && S.profile.weddingDate ? new Date(S.profile.weddingDate) : null;
+        var daysLeft = wed ? Math.round((wed - new Date()) / 86400000) : null;
+        var tiers = [
+            { min: 90, pct: 100, ar: 'قبل 90 يوم أو أكتر من الميعاد: يرجع 100%', en: '90 days or more before the date: 100% back' },
+            { min: 45, pct: 50, ar: 'من 45 لـ90 يوم: يرجع 50%', en: '45 to 90 days: 50% back' },
+            { min: 0, pct: 0, ar: 'أقل من 45 يوم: مفيش استرداد', en: 'Under 45 days: nothing comes back' }
+        ];
+        var calc = h('div', 'card stack');
+        calc.appendChild(h('h2', '', lang() === 'en' ? 'If you cancel today' : 'لو ألغيت النهاردة'));
+        if (daysLeft === null) {
+            calc.appendChild(h('p', 'muted', lang() === 'en' ? 'Add the wedding date in your profile to see the number.' : 'حدّد تاريخ الجواز في بياناتك عشان نحسب لك الرقم.'));
+        } else if (daysLeft < 0) {
+            calc.appendChild(h('p', 'muted', lang() === 'en' ? 'The wedding date has passed.' : 'تاريخ الجواز عدّى.'));
+        } else {
+            var pct = 0;
+            for (var i = 0; i < tiers.length; i++) { if (daysLeft >= tiers[i].min) { pct = tiers[i].pct; break; } }
+            var back = Math.round((Number(d.amount) || 0) * pct / 100);
+            calc.appendChild(h('div', 'kv', (lang() === 'en' ? 'Days left: ' : 'باقي على الجواز: ') + daysLeft));
+            calc.appendChild(h('div', 'kv', (lang() === 'en' ? 'Tier now: ' : 'الشريحة النهاردة: ') + pct + '%'));
+            calc.appendChild(h('p', 'muted', (lang() === 'en' ? 'Expected back: ' : 'المتوقع يترجع: ') + money(back) + ' ' + cur()));
+        }
+        tiers.forEach(function (tier) {
+            calc.appendChild(h('div', 'kv', '• ' + (lang() === 'en' ? tier.en : tier.ar)));
+        });
+        root.appendChild(calc);
+    };
+
+    routes['partner'] = function (root) {
+        root.appendChild(h('h1', '', lang() === 'en' ? 'Partner and linking' : 'الشريك وربط الحسابين'));
+        root.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Write your partner name and number, we make an invite code. Your partner opens the app, enters the code, and the two accounts are linked.'
+            : 'اكتب اسم شريكك ورقمه، وهنعملك كود دعوة. شريكك يفتح التطبيق ويكتب الكود، وبكده الحسابين بيتربطوا.'));
+        root.appendChild(buildPartnerCard());
+    };
 
     routes['settings'] = function (root) {
         var p = S.profile;
@@ -1012,6 +1376,7 @@
             ];
         }
         themeOpts.forEach(function (th) {
+            var cell = h('div', 'swatch-cell');
             var b = h('button', 'swatch' + (S.settings.theme === th.id ? ' is-on' : ''));
             b.type = 'button';
             b.title = th.label;
@@ -1023,7 +1388,9 @@
                 render();
                 toast(th.label);
             });
-            sw.appendChild(b);
+            cell.appendChild(b);
+            cell.appendChild(h('span', 'tiny', th.label));
+            sw.appendChild(cell);
         });
         themeCard.appendChild(sw);
         root.appendChild(themeCard);
@@ -1044,30 +1411,35 @@
         langCard.appendChild(lseg);
         root.appendChild(langCard);
 
-        var partnerCard = h('div', 'card stack');
-        partnerCard.appendChild(h('h2', '', t('partner')));
-        if (p.partnerName) {
-            partnerCard.appendChild(h('div', 'kv', p.partnerName + ' · ' + (p.partnerPhone || '')));
-            if (p.inviteCode) partnerCard.appendChild(h('div', 'kv', t('inviteCode') + ': ' + p.inviteCode));
-            partnerCard.appendChild(h('p', 'muted', t('partnerPending')));
-            if (p.inviteCode) {
-                var wa = h('a', 'btn btn-soft', t('shareWhatsapp'));
-                wa.href = whatsappLink(p);
-                wa.target = '_blank';
-                wa.rel = 'noopener';
-                partnerCard.appendChild(wa);
-            }
-        } else {
-            var addP = h('button', 'btn btn-soft', t('addPartner'));
-            addP.type = 'button';
-            addP.addEventListener('click', openPartnerSheet);
-            partnerCard.appendChild(addP);
-        }
-        var haveCode = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'I have an invite code' : 'عندي كود دعوة');
-        haveCode.type = 'button';
-        haveCode.addEventListener('click', openAcceptInvite);
-        partnerCard.appendChild(haveCode);
-        if (roleOf() !== 'merchant') root.appendChild(partnerCard);
+        var cityCard = h('div', 'card stack');
+        cityCard.appendChild(h('h2', '', lang() === 'en' ? 'My city' : 'مدينتي'));
+        cityCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'We use it to show the nearest merchants and options.'
+            : 'بنستخدمها عشان نوريك أقرب التجار والخيارات ليك.'));
+        var citySel2 = govSelect(p.city || '');
+        cityCard.appendChild(field(lang() === 'en' ? 'Governorate' : 'المحافظة', citySel2));
+        var citySave = h('button', 'btn btn-soft btn-sm', t('save'));
+        citySave.type = 'button';
+        citySave.addEventListener('click', function () {
+            S.profile.city = citySel2.value;
+            save();
+            toast(t('saved'));
+        });
+        cityCard.appendChild(citySave);
+        root.appendChild(cityCard);
+
+        var phaseCard = h('div', 'card stack');
+        phaseCard.appendChild(h('h2', '', lang() === 'en' ? 'My stage' : 'مرحلتي'));
+        phaseCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Before the wedding you see preparation, the list and wedding vendors. After it you see the after-marriage journey. The date in your profile decides, and you can change it any time.'
+            : 'قبل الجواز بتشوف التجهيزات والقايمة وتجار الفرح. بعد الجواز بتشوف رحلة ما بعد الجواز. تاريخ الجواز في بياناتك هو اللي بيحدد، وتقدر تغيّرها في أي وقت.'));
+        var afterBtn2 = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'After our wedding' : 'بعد جوازنا ❤️');
+        afterBtn2.type = 'button';
+        afterBtn2.addEventListener('click', function () { setPhase('after'); });
+        phaseCard.appendChild(afterBtn2);
+        root.appendChild(phaseCard);
+
+        if (roleOf() !== 'merchant') root.appendChild(buildPartnerCard());
 
         var accCard = h('div', 'card stack');
         accCard.appendChild(h('h2', '', t('account')));
@@ -1121,12 +1493,16 @@
 
         if (getSession()) {
             var adm = h('div', 'card stack');
-            adm.appendChild(h('h2', '', t('admin')));
-            var admBtn = h('button', 'btn btn-soft', t('admin'));
-            admBtn.type = 'button';
-            admBtn.addEventListener('click', function () { go('#/admin'); });
-            adm.appendChild(admBtn);
-            root.appendChild(adm);
+            checkAdmin().then(function (ok) {
+                if (!ok) return;
+                adm.appendChild(h('h2', '', t('admin')));
+                adm.appendChild(h('p', 'muted', lang() === 'en' ? 'Owner panel address: /#/admin' : 'لينك لوحة صاحب التطبيق: /#/admin'));
+                var admBtn = h('button', 'btn btn-soft', t('admin'));
+                admBtn.type = 'button';
+                admBtn.addEventListener('click', function () { go('#/admin'); });
+                adm.appendChild(admBtn);
+                root.appendChild(adm);
+            });
         }
 
         if (p.accountType === 'merchant') {
@@ -1199,6 +1575,20 @@
         backupCard.appendChild(pick);
         backupCard.appendChild(h('p', 'muted', 'الاسترجاع بيستبدل القايمة اللي عندك بالنسخة اللي في الملف. خد نسخة قبل ما تسترجع لو مش متأكد.'));
         root.appendChild(backupCard);
+
+        var jump = h('div', 'chips');
+        jump.style.margin = '4px 0 10px';
+        [['acc', lang() === 'en' ? 'Account' : 'الحساب'], ['look', lang() === 'en' ? 'Look' : 'الشكل'], ['data', lang() === 'en' ? 'Data' : 'البيانات']].forEach(function (pair) {
+            var jb = h('button', 'chip', pair[1]);
+            jb.type = 'button';
+            jb.addEventListener('click', function () {
+                var el = pair[0] === 'acc' ? accCard : (pair[0] === 'look' ? themeCard : backupCard);
+                if (el) el.scrollIntoView({ block: 'start' });
+            });
+            jump.appendChild(jb);
+        });
+        root.insertBefore(jump, root.children[1] || null);
+        root.insertBefore(accCard, jump.nextSibling);
     };
 
     function whatsappLink(p) {
@@ -1475,6 +1865,34 @@
             ? 'Fill the deed details once; the list items and the totals come from your list automatically.'
             : 'املأ بيانات القائمة مرة واحدة، والبنود والإجمالي بييجوا من القايمة أوتوماتيك.'));
 
+        var requiredFields = data.app_fields.filter(function (f) { return f.required; });
+        var missing = requiredFields.filter(function (f) { return !String(values[f.key] || '').trim(); });
+        var readyCard = h('div', 'card stack');
+        readyCard.appendChild(h('h2', '', lang() === 'en' ? 'Readiness check' : 'فحص الجاهزية'));
+        if (missing.length) {
+            readyCard.appendChild(h('p', 'muted', (lang() === 'en' ? 'Missing ' : 'ناقص ') + missing.length + (lang() === 'en' ? ' of ' : ' من ') + requiredFields.length + (lang() === 'en' ? ' fields.' : ' خانة.')));
+            var goBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Complete them' : 'كمّل');
+            goBtn.type = 'button';
+            goBtn.addEventListener('click', function () {
+                var target = document.querySelector('input[data-key="' + missing[0].key + '"]');
+                if (target) {
+                    var box = target.closest('.card') || target;
+                    box.scrollIntoView({ block: 'center' });
+                    target.focus();
+                }
+            });
+            readyCard.appendChild(goBtn);
+            missing.slice(0, 4).forEach(function (f) {
+                readyCard.appendChild(h('div', 'kv', '• ' + (lang() === 'en' ? f.label_en : f.label_ar)));
+            });
+            if (missing.length > 4) readyCard.appendChild(h('div', 'tiny', (lang() === 'en' ? 'and ' : 'و ') + (missing.length - 4) + (lang() === 'en' ? ' more' : ' كمان')));
+        } else {
+            readyCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'Every required field is filled. Print two originals with the same serial, and sign every page.'
+                : 'كل البيانات المطلوبة مكتملة. اطبع نسختين أصليتين بنفس رقم القائمة، ويُوقَّع على كل صفحة.'));
+        }
+        root.appendChild(readyCard);
+
         var form = h('div', 'stack');
         form.style.margin = '12px 0';
 
@@ -1487,16 +1905,18 @@
             var head = h('div', 'row');
             head.appendChild(h('h2', '', lang() === 'en' ? group.en : group.ar));
             head.appendChild(h('div', 'spacer'));
-            var toggle = h('button', 'icon-btn', '▾');
+            var groupMissing = fields.some(function (f) { return !String(values[f.key] || '').trim(); });
+            var toggle = h('button', 'btn btn-ghost btn-sm', 'افتح ▾');
             toggle.type = 'button';
             head.appendChild(toggle);
             card.appendChild(head);
             var body = h('div', 'stack');
-            var open = group.id === 'issue' || group.id === 'husband';
+            var open = group.id === 'issue' || group.id === 'husband' || groupMissing;
             body.style.display = open ? '' : 'none';
+            toggle.textContent = open ? 'اقفل ▴' : 'افتح ▾';
             toggle.addEventListener('click', function () {
                 body.style.display = body.style.display === 'none' ? '' : 'none';
-                toggle.textContent = body.style.display === 'none' ? '▸' : '▾';
+                toggle.textContent = body.style.display === 'none' ? 'افتح ▾' : 'اقفل ▴';
             });
             fields.forEach(function (f) {
                 var input = textInput(lang() === 'en' ? f.label_en : f.label_ar, f.type === 'date' ? 'date' : (f.type === 'number' ? 'number' : 'text'), '');
@@ -1567,27 +1987,45 @@
 
         var actions = h('div', 'row row-wrap');
         actions.style.margin = '14px 0';
-        var pdfBtn = h('button', 'btn', t('downloadPdf'));
-        pdfBtn.type = 'button';
-        pdfBtn.addEventListener('click', function () {
-            pdfBtn.disabled = true;
-            pdfBtn.textContent = t('preparing');
+        function runExport(btn) {
+            var label = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = t('preparing');
             buildDocPdf().then(function (info) {
-                pdfBtn.disabled = false;
-                pdfBtn.textContent = t('downloadPdf');
+                btn.disabled = false;
+                btn.textContent = label;
                 toast(t('pdfDone').replace('{n}', info.pages));
             }, function (error) {
-                pdfBtn.disabled = false;
-                pdfBtn.textContent = t('downloadPdf');
+                btn.disabled = false;
+                btn.textContent = label;
                 toast('مش عارفين نطلع الـPDF دلوقتي. جرّب تاني بعد لحظة.');
             });
-        });
+        }
+        var pdfBtn = h('button', 'btn', t('downloadPdf'));
+        pdfBtn.type = 'button';
+        pdfBtn.addEventListener('click', function () { runExport(pdfBtn); });
         actions.appendChild(pdfBtn);
         var printBtn = h('button', 'btn btn-ghost', t('print'));
         printBtn.type = 'button';
         printBtn.addEventListener('click', function () { window.print(); });
         actions.appendChild(printBtn);
         root.appendChild(actions);
+
+        var bar = h('div', 'doc-bar');
+        var barPdf = h('button', 'btn btn-sm', t('downloadPdf'));
+        barPdf.type = 'button';
+        barPdf.addEventListener('click', function () { runExport(barPdf); });
+        bar.appendChild(barPdf);
+        var barPrint = h('button', 'btn btn-soft btn-sm', t('print'));
+        barPrint.type = 'button';
+        barPrint.addEventListener('click', function () { window.print(); });
+        bar.appendChild(barPrint);
+        var barSave = h('button', 'btn btn-ghost btn-sm', t('save'));
+        barSave.type = 'button';
+        barSave.addEventListener('click', function () { saveBtn.click(); });
+        bar.appendChild(barSave);
+        root.appendChild(bar);
+        document.body.classList.add('has-docbar');
     };
 
     function formatDeedDate(iso, wantDay) {
@@ -1610,9 +2048,14 @@
         var doc = h('div', 'doc');
         doc.setAttribute('dir', lang() === 'en' ? 'ltr' : 'rtl');
         doc.appendChild(h('div', 'doc-role', roleOf() === 'bride'
-            ? (lang() === 'en' ? 'Bride list' : 'قايمة العروسة')
-            : (lang() === 'en' ? 'Groom list' : 'قايمة العريس')));
+            ? (lang() === 'en' ? "Bride's List" : 'قايمة العروسة')
+            : (lang() === 'en' ? "Groom's List" : 'قايمة العريس')));
         doc.appendChild(h('h2', '', lang() === 'en' ? (data.document.title_en || 'List of movables') : (data.document.title_ar || 'قائمة المنقولات')));
+        if (!S.deedSerial) {
+            S.deedSerial = 'LN-' + todayISO().replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+            save();
+        }
+        doc.appendChild(h('div', 'doc-sub', (lang() === 'en' ? 'List no. ' : 'رقم القائمة: ') + S.deedSerial + ' · ' + (lang() === 'en' ? 'two originals with the same number, one with each spouse' : 'نسختان أصليتان بنفس الرقم، أصل بيد كل طرف')));
         if (data.document.subtitle_ar || data.document.subtitle_en) {
             doc.appendChild(h('div', 'doc-sub', lang() === 'en' ? (data.document.subtitle_en || '') : (data.document.subtitle_ar || '')));
         }
@@ -1630,7 +2073,9 @@
         var thead = h('tr');
         cols.forEach(function (c) { thead.appendChild(h('th', '', lang() === 'en' ? c.label_en : c.label_ar)); });
         table.appendChild(thead);
-        S.items.forEach(function (it, index) {
+        var otherItems = S.items.filter(function (it) { return it.cat !== 'gold'; });
+        var goldItems = S.items.filter(function (it) { return it.cat === 'gold'; });
+        otherItems.forEach(function (it, index) {
             var tr = h('tr');
             cols.forEach(function (c) {
                 var cell = '';
@@ -1646,6 +2091,34 @@
             table.appendChild(tr);
         });
         doc.appendChild(table);
+
+        if (goldItems.length) {
+            doc.appendChild(h('h2', '', lang() === 'en' ? 'Gold' : 'المصوغات'));
+            var gTable = h('table');
+            var gHead = h('tr');
+            [(lang() === 'en' ? 'No.' : 'م'), (lang() === 'en' ? 'Description' : 'البيان'), (lang() === 'en' ? 'Pieces' : 'العدد'), (lang() === 'en' ? 'Karat' : 'العيار'), (lang() === 'en' ? 'Weight (g)' : 'الوزن (جرام)'), (lang() === 'en' ? 'Price' : 'الثمن')].forEach(function (lbl) {
+                gHead.appendChild(h('th', '', lbl));
+            });
+            gTable.appendChild(gHead);
+            var goldGrams = 0, goldValue = 0;
+            goldItems.forEach(function (it, index) {
+                var grams = Number(it.gold && it.gold.grams) || 0;
+                var val = (Number(it.price) || 0) * (Number(it.qty) || 1);
+                goldGrams += grams;
+                goldValue += val;
+                var tr = h('tr');
+                [String(index + 1), it.name + (it.note ? ' — ' + it.note : ''), String(it.qty || 1), String((it.gold && it.gold.karat) || '—'), grams ? String(grams) : '—', val ? money(val) : '—'].forEach(function (cell) {
+                    var td = h('td', '', cell);
+                    td.setAttribute('dir', 'auto');
+                    tr.appendChild(td);
+                });
+                gTable.appendChild(tr);
+            });
+            doc.appendChild(gTable);
+            var gRow = h('div', 'doc-row');
+            gRow.appendChild(h('b', '', (lang() === 'en' ? 'Gold total: ' : 'إجمالي المصوغات: ') + goldGrams + (lang() === 'en' ? ' g' : ' جرام') + (goldValue ? ' · ' + money(goldValue) + ' ' + cur() : '')));
+            doc.appendChild(gRow);
+        }
 
         var tot = totals();
         var rowTotal = h('div', 'doc-row');
@@ -1676,9 +2149,15 @@
         sign.appendChild(h('span', '', (lang() === 'en' ? 'Wife signature' : 'توقيع الزوجة') + ': ____________'));
         doc.appendChild(sign);
         var wit = h('div', 'doc-sign');
-        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 1' : 'الشاهد الأول') + ': ____________'));
-        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 2' : 'الشاهد الثاني') + ': ____________'));
+        var w1 = values.witness_1_name ? values.witness_1_name + (values.witness_1_national_id ? ' · ' + (lang() === 'en' ? 'ID ' : 'بطاقة ') + values.witness_1_national_id : '') : '____________';
+        var w2 = values.witness_2_name ? values.witness_2_name + (values.witness_2_national_id ? ' · ' + (lang() === 'en' ? 'ID ' : 'بطاقة ') + values.witness_2_national_id : '') : '____________';
+        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 1' : 'الشاهد الأول') + ': ' + w1));
+        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 2' : 'الشاهد الثاني') + ': ' + w2));
         doc.appendChild(wit);
+        var deliv = h('div', 'doc-sign');
+        deliv.appendChild(h('span', '', (lang() === 'en' ? 'Delivery place' : 'مكان التسليم') + ': ' + (values.home_city || '____________')));
+        deliv.appendChild(h('span', '', (lang() === 'en' ? 'Delivery date' : 'تاريخ التسليم') + ': ' + (values.issue_date ? formatDeedDate(values.issue_date, false) : '____________')));
+        doc.appendChild(deliv);
         return doc;
     }
 
@@ -1855,6 +2334,27 @@
         root.appendChild(h('h1', '', t('journeyTitle')));
         root.appendChild(h('p', 'muted', t('journeySub')));
         if (!data || !data.sections) return;
+        if (phaseOf() === 'before') {
+            var afterBtn = h('button', 'btn btn-wide', lang() === 'en' ? 'After our wedding' : 'بعد جوازنا ❤️');
+            afterBtn.type = 'button';
+            afterBtn.addEventListener('click', function () { setPhase('after'); });
+            root.appendChild(afterBtn);
+            var prep = h('div', 'card stack');
+            prep.appendChild(h('h2', '', lang() === 'en' ? 'You are still preparing' : 'لسه بنجهز'));
+            prep.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'This screen has the after-marriage part too: honeymoon, outings, pregnancy follow-up, delivery hospitals, baby supplies and nurseries. Nothing of that shows until you press the button above.'
+                : 'الشاشة دي فيها كمان الجزء اللي بعد الجواز: شهر العسل، خروجات، متابعة حمل، مستشفيات ولادة، مستلزمات بيبي، وحضانات. مفيش حاجة منه بتظهر غير لما تدوس على الزرار اللي فوق.'));
+            var prepBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open my list' : 'افتح قايمتي');
+            prepBtn.type = 'button';
+            prepBtn.addEventListener('click', function () { go('#/'); });
+            prep.appendChild(prepBtn);
+            root.appendChild(prep);
+            return;
+        }
+        var backBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Back to preparation' : 'رجّعني للتجهيزات');
+        backBtn.type = 'button';
+        backBtn.addEventListener('click', function () { setPhase('before'); });
+        root.appendChild(backBtn);
         var chips = h('div', 'chips');
         var list = h('div', 'stack');
         chips.style.margin = '12px 0';
@@ -1863,7 +2363,24 @@
                 c.className = c.dataset.sec === section.id ? 'chip is-on' : 'chip';
             });
             list.innerHTML = '';
-            section.items.forEach(function (item) {
+            var myGov = String((S.profile && S.profile.city) || '').trim();
+            var nearGovs = myGov ? nearestGovs(myGov, 3) : [];
+            var nearGovNames = nearGovs.map(function (n) { return n.name; });
+            var items = section.items.slice();
+            if (myGov) {
+                function rank(it) {
+                    var g = cityOf(it);
+                    if (g === myGov) return 0;
+                    var idx = nearGovNames.indexOf(g);
+                    if (idx > -1) return idx + 1;
+                    return 9;
+                }
+                items.sort(function (a, b) { return rank(a) - rank(b); });
+                var nearLine = h('p', 'muted', 'الأقرب لمحافظتك (' + myGov + ') فوق' + (nearGovs.length ? '، وبعدها ' + nearGovNames.join(' / ') : ''));
+                nearLine.style.fontSize = '12px';
+                list.appendChild(nearLine);
+            }
+            items.forEach(function (item) {
                 var card = h('div', 'card stack');
                 var head = h('div', 'row row-wrap');
                 head.appendChild(h('b', '', item.name));
@@ -1897,6 +2414,35 @@
             chip.addEventListener('click', function () { show(section); });
             chips.appendChild(chip);
         });
+        var first90 = h('div', 'card stack');
+        first90.appendChild(h('h2', '', lang() === 'en' ? 'The first 90 days after the wedding' : 'أول 90 يوم بعد الجواز'));
+        first90.appendChild(h('p', 'muted', lang() === 'en' ? 'Small steps that are easy to forget once the day is over.' : 'خطوات صغيرة بتتنسي بعد ما اليوم يعدّي.'));
+        if (!S.journey) S.journey = {};
+        [
+            ['home', 'استلام مسكن الزوجية وتجهيزه', 'Pick up the marital home and set it up'],
+            ['address', 'تحديث العنوان لو محل الإقامة اتغيّر', 'Update the address if you moved'],
+            ['money', 'تحديد طريقة المصاريف الشهرية بينكم', 'Agree how monthly expenses are split'],
+            ['budget', 'عمل ميزانية شهرية وبند ادخار', 'Set a monthly budget and a saving line'],
+            ['insurance', 'تأمين المسكن ضد الحريق والأخطار المنزلية', 'Home insurance against fire and household risks'],
+            ['health', 'ملف طبي للطرفين وتحاليل قبل الحمل', 'A health file for both and pre-pregnancy tests'],
+            ['warranty', 'تسجيل ضمانات الأجهزة في التطبيق', 'Record appliance warranties in the app'],
+            ['deed', 'توقيع الشهود على نسختي القايمة', 'Get the witnesses to sign both copies of the list'],
+            ['review', 'موعد شهري لمراجعة المصاريف', 'A monthly date to review spending']
+        ].forEach(function (pair) {
+            var rowEl = h('label', 'row');
+            var box = h('input');
+            box.type = 'checkbox';
+            box.checked = !!S.journey[pair[0]];
+            box.addEventListener('change', function () {
+                S.journey[pair[0]] = box.checked;
+                save();
+            });
+            rowEl.appendChild(box);
+            rowEl.appendChild(h('span', '', lang() === 'en' ? pair[2] : pair[1]));
+            first90.appendChild(rowEl);
+        });
+        root.appendChild(first90);
+
         root.appendChild(chips);
         root.appendChild(list);
         show(data.sections[0]);
@@ -1993,8 +2539,8 @@
             nameInput.input.value = existing && existing.business_name || (S.profile && S.profile.name) || '';
             var areaInput = textInput(lang() === 'en' ? 'Area' : 'المنطقة', 'text', '');
             areaInput.input.value = existing && existing.area || '';
-            var cityInput = textInput(lang() === 'en' ? 'City' : 'المدينة', 'text', '');
-            cityInput.input.value = existing && existing.city || '';
+            var cityInput = govSelect((existing && existing.city) || (S.profile && S.profile.city) || '');
+            cityInput.className = 'select';
             var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
             phoneInput.input.value = existing && existing.phone || (S.profile && S.profile.phone) || '';
             var catSel = h('select', 'select');
@@ -2013,7 +2559,7 @@
             sheet.appendChild(nameInput.wrap);
             sheet.appendChild(catSel ? field(t('category'), catSel) : null);
             sheet.appendChild(areaInput.wrap);
-            sheet.appendChild(cityInput.wrap);
+            sheet.appendChild(field(lang() === 'en' ? 'Governorate' : 'المحافظة', cityInput));
             sheet.appendChild(phoneInput.wrap);
             sheet.appendChild(pubWrap);
             var err = h('p', 'error', '');
@@ -2029,7 +2575,7 @@
                     business_name: name,
                     category: catSel.value,
                     area: areaInput.input.value.trim(),
-                    city: cityInput.input.value.trim(),
+                    city: cityInput.value,
                     phone: phoneInput.input.value.trim(),
                     published: pubBox.checked
                 }).then(function (res) {
@@ -2128,6 +2674,25 @@
         list.style.marginTop = '10px';
         chips.style.margin = '10px 0';
         var isMerchant = S.profile && S.profile.accountType === 'merchant';
+        var ph = phaseOf();
+        var visibleSections = ((window.LINA_VENDORS && window.LINA_VENDORS.sections) || []).filter(function (sec) {
+            if (ph === 'after' && (sec.id === 'makeup_artists' || sec.id === 'wedding_halls')) return false;
+            return true;
+        });
+        var myCity = String((S.profile && S.profile.city) || '').trim();
+        var cityOn = !!myCity;
+        var nearList = cityOn ? nearestGovs(myCity, 2) : [];
+        var nearNames = nearList.map(function (n) { return n.name; });
+        var activeRender = null;
+
+        function nearLabel() {
+            return nearList.map(function (n) { return n.name; }).join(' / ');
+        }
+
+        function pick(list) {
+            if (!cityOn || !myCity) return { same: list.slice(), near: [] };
+            return splitByCity(list, myCity, nearNames);
+        }
 
         function paintChips(activeId) {
             Array.prototype.forEach.call(chips.children, function (c) {
@@ -2141,7 +2706,7 @@
             head.appendChild(h('b', '', item.name));
             var areaText = [item.area, item.city].filter(Boolean).join(' · ');
             if (areaText) head.appendChild(h('span', 'badge', areaText));
-            if (item.rating) head.appendChild(h('span', 'badge ok', '* ' + item.rating + (item.reviews ? ' (' + item.reviews + ')' : '')));
+            if (item.rating) head.appendChild(h('span', 'badge ok', '★ ' + item.rating + (item.reviews ? ' (' + item.reviews + ')' : '')));
             if (item.phone) {
                 var verified = item.phone_source === 'official_website';
                 head.appendChild(h('span', 'badge' + (verified ? ' ok' : ''), verified
@@ -2180,11 +2745,19 @@
             var shopCat = SECTION_TO_SHOP[section.id];
             if (shopCat) {
                 publicShops().then(function (shops) {
-                    var mine = shops.filter(function (sh) { return sh.category === shopCat && (sh.merchant_products || []).length; });
+                    var pool = shops.filter(function (sh) { return sh.category === shopCat && (sh.merchant_products || []).length; });
+                    var picked = pick(pool);
+                    var mine = picked.same.concat(picked.near);
                     if (!mine.length) return;
                     var head = h('div', 'cat-title', lang() === 'en' ? 'From Lina merchants' : 'من تجار Lina');
                     list.insertBefore(head, list.firstChild);
-                    mine.forEach(function (sh) {
+                    var nearHead = null;
+                    if (picked.near.length && cityOn) {
+                        nearHead = h('div', 'cat-title', (lang() === 'en' ? 'Closest to you: ' : 'أقرب لك: ') + nearLabel());
+                        nearHead.style.fontSize = '13px';
+                        nearHead.style.opacity = '0.85';
+                    }
+                    picked.same.forEach(function (sh) {
                         var card = h('div', 'card stack');
                         var top = h('div', 'row row-wrap');
                         top.appendChild(h('b', '', sh.business_name));
@@ -2219,9 +2792,59 @@
                         card.appendChild(actions);
                         list.insertBefore(card, head.nextSibling);
                     });
+                    if (nearHead && picked.near.length) {
+                        list.appendChild(nearHead);
+                        picked.near.forEach(function (sh) {
+                            var card = h('div', 'card stack');
+                            var top = h('div', 'row row-wrap');
+                            top.appendChild(h('b', '', sh.business_name));
+                            var areaText = [sh.area, sh.city].filter(Boolean).join(' · ');
+                            if (areaText) top.appendChild(h('span', 'badge', areaText));
+                            top.appendChild(h('span', 'badge ok', lang() === 'en' ? 'Merchant' : 'تاجر'));
+                            card.appendChild(top);
+                            (sh.merchant_products || []).forEach(function (pr) {
+                                var line = h('div', 'row');
+                                if (pr.image_url) {
+                                    var im = h('img', 'thumb');
+                                    im.src = pr.image_url;
+                                    line.appendChild(im);
+                                }
+                                var main = h('div', 'item-main');
+                                main.appendChild(h('div', 'item-name', pr.name));
+                                var sub = h('div', 'item-sub');
+                                var finalPrice = pr.discount ? Math.round(pr.price * (1 - pr.discount / 100)) : pr.price;
+                                sub.appendChild(h('span', '', money(finalPrice) + ' ' + cur()));
+                                main.appendChild(sub);
+                                line.appendChild(main);
+                                card.appendChild(line);
+                            });
+                            var acts = h('div', 'row row-wrap');
+                            if (sh.phone) {
+                                var call = h('a', 'btn btn-sm', t('call'));
+                                call.href = 'tel:' + String(sh.phone).replace(/\s/g, '');
+                                acts.appendChild(call);
+                            }
+                            card.appendChild(acts);
+                            list.appendChild(card);
+                        });
+                    }
                 });
             }
-            section.items.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
+            var pickedItems = pick(section.items);
+            pickedItems.same.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
+            if (pickedItems.near.length) {
+                var nh = h('div', 'cat-title', (lang() === 'en' ? 'Closest to you: ' : 'أقرب لك: ') + nearLabel());
+                nh.style.fontSize = '13px';
+                nh.style.opacity = '0.85';
+                list.appendChild(nh);
+                pickedItems.near.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
+            }
+            if (!pickedItems.same.length && !pickedItems.near.length && cityOn && myCity) {
+                var empty = h('p', 'muted', lang() === 'en'
+                    ? 'Nothing in ' + myCity + ' yet, closest to you is ' + nearLabel() + '.'
+                    : 'لسه مفيش في ' + myCity + '، أقرب ليك في ' + nearLabel() + '.');
+                list.appendChild(empty);
+            }
         }
 
         function showShop() {
@@ -2231,7 +2854,16 @@
             myShop().then(function (shop) {
                 list.innerHTML = '';
                 if (!getSession()) {
-                    list.appendChild(h('p', 'muted', lang() === 'en' ? 'Sign in from Settings to manage your shop.' : 'سجّل دخولك من الإعدادات عشان تدير متجرك.'));
+                    var gateCard = h('div', 'card stack');
+                    gateCard.appendChild(h('h2', '', lang() === 'en' ? 'Sign in first' : 'سجّل دخول الأول'));
+                    gateCard.appendChild(h('p', 'muted', lang() === 'en'
+                        ? 'Your shop is tied to your account. Sign in and the form opens right after.'
+                        : 'متجرك مربوط بحسابك. سجّل دخول وبعدها الفورم هيفتح على طول.'));
+                    var goSign = h('button', 'btn btn-wide', lang() === 'en' ? 'Sign in' : 'سجّل دخول');
+                    goSign.type = 'button';
+                    goSign.addEventListener('click', function () { go('#/settings'); });
+                    gateCard.appendChild(goSign);
+                    list.appendChild(gateCard);
                     return;
                 }
                 var card = h('div', 'card stack');
@@ -2352,26 +2984,51 @@
             var shopChip = h('button', 'chip', lang() === 'en' ? 'My shop' : 'متجري');
             shopChip.type = 'button';
             shopChip.dataset.sec = 'shop';
-            shopChip.addEventListener('click', function () { paintChips('shop'); showShop(); });
+            activeRender = showShop;
+            shopChip.addEventListener('click', function () { activeRender = showShop; paintChips('shop'); showShop(); });
             chips.appendChild(shopChip);
         }
         var shopsChip = h('button', 'chip', lang() === 'en' ? 'Merchant products' : 'منتجات التجار');
         shopsChip.type = 'button';
         shopsChip.dataset.sec = 'shops';
-        shopsChip.addEventListener('click', function () { paintChips('shops'); showPublicShops(); });
+        shopsChip.addEventListener('click', function () { activeRender = showPublicShops; paintChips('shops'); showPublicShops(); });
         chips.appendChild(shopsChip);
 
-        if (vendors && vendors.sections && vendors.sections.length) {
-            vendors.sections.forEach(function (section) {
+        if (visibleSections.length) {
+            visibleSections.forEach(function (section) {
                 var chip = h('button', 'chip', lang() === 'en' ? section.title_en : section.title_ar);
                 chip.type = 'button';
                 chip.dataset.sec = section.id;
                 chip.addEventListener('click', function () {
+                    activeRender = function () { showVendors(section); };
                     paintChips(section.id);
                     showVendors(section);
                 });
                 chips.appendChild(chip);
             });
+        }
+        if (myCity) {
+            var cityBar = h('div', 'chips');
+            cityBar.style.margin = '8px 0 0';
+            var mineChip = h('button', 'chip' + (cityOn ? ' is-on' : ''), (lang() === 'en' ? 'My city: ' : 'مدينتي: ') + myCity);
+            mineChip.type = 'button';
+            var allChip = h('button', 'chip' + (cityOn ? '' : ' is-on'), lang() === 'en' ? 'All governorates' : 'كل المحافظات');
+            allChip.type = 'button';
+            mineChip.addEventListener('click', function () {
+                cityOn = true;
+                mineChip.className = 'chip is-on';
+                allChip.className = 'chip';
+                if (activeRender) activeRender();
+            });
+            allChip.addEventListener('click', function () {
+                cityOn = false;
+                mineChip.className = 'chip';
+                allChip.className = 'chip is-on';
+                if (activeRender) activeRender();
+            });
+            cityBar.appendChild(mineChip);
+            cityBar.appendChild(allChip);
+            root.appendChild(cityBar);
         }
         root.appendChild(chips);
         root.appendChild(list);
@@ -2379,9 +3036,9 @@
         if (isMerchant) {
             paintChips('shop');
             showShop();
-        } else if (vendors && vendors.sections && vendors.sections.length) {
-            paintChips(vendors.sections[0].id);
-            showVendors(vendors.sections[0]);
+        } else if (visibleSections.length) {
+            paintChips(visibleSections[0].id);
+            showVendors(visibleSections[0]);
         } else {
             paintChips('shops');
             showPublicShops();
@@ -2465,6 +3122,7 @@
         var marketKv = h('div', 'kv', lang() === 'en' ? 'Shops: …' : 'المتاجر: …');
         card.appendChild(marketKv);
         card.appendChild(h('div', 'kv', t('email') + ': ' + getSession().email));
+        card.appendChild(h('div', 'kv', (lang() === 'en' ? 'Panel address: ' : 'لينك اللوحة: ') + '/#/admin'));
         root.appendChild(card);
 
         var out = h('div', 'stack');
@@ -2559,6 +3217,23 @@
         deferredPrompt = e;
     });
 
+    function syncInstallFab(app) {
+        var old = document.getElementById('installFab');
+        if (old) old.parentNode.removeChild(old);
+        if (isStandalone() || document.body.classList.contains('has-docbar')) return;
+        var b = h('button', 'install-fab', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق');
+        b.id = 'installFab';
+        b.type = 'button';
+        b.addEventListener('click', doInstall);
+        var anchor = app.children[1] || null;
+        app.insertBefore(b, anchor);
+    }
+
+    window.addEventListener('appinstalled', function () {
+        var o = document.getElementById('installFab');
+        if (o) o.parentNode.removeChild(o);
+    });
+
     function isStandalone() {
         return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     }
@@ -2599,6 +3274,29 @@
     }
 
     /* ---------------- الدور: عريس / عروسة ---------------- */
+
+    function phaseOf() {
+        return (S.settings && S.settings.phase === 'after') ? 'after' : 'before';
+    }
+
+    function setPhase(p) {
+        S.settings.phase = p;
+        S.settings.phaseManual = true;
+        save();
+        toast(p === 'after' ? (lang() === 'en' ? 'Now showing the after-marriage journey' : 'بقينا بنعرض رحلة ما بعد الجواز') : (lang() === 'en' ? 'Now showing wedding prep' : 'بقينا بنعرض تجهيزات الجواز'));
+        render();
+    }
+
+    function phaseSwitch() {
+        var wrap = h('div', 'seg');
+        [['before', lang() === 'en' ? 'Still preparing' : 'لسه بجهز'], ['after', lang() === 'en' ? 'Married' : 'اتجوزت']].forEach(function (pair) {
+            var b = h('button', phaseOf() === pair[0] ? 'is-on' : '', pair[1]);
+            b.type = 'button';
+            b.addEventListener('click', function () { setPhase(pair[0]); });
+            wrap.appendChild(b);
+        });
+        return wrap;
+    }
 
     function roleOf() {
         var t = S.profile && S.profile.accountType;
@@ -2674,7 +3372,7 @@
                 setTimeout(function () { if (splash.parentNode) splash.remove(); }, 550);
             }
             setTimeout(function () {
-                if (!S.settings.roleChosen) showRoleGate(function () { render(); });
+                
             }, 260);
         };
         // الصورة مش بتوقف التطبيق: لو اتأخرت أو فشلت بنكمل عادي
