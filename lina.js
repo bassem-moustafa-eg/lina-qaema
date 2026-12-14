@@ -16,7 +16,7 @@
             app: 'لينا',
             tagline: 'قايمة تجهيز الجواز لك ولشريكك في مكان واحد',
             home: 'الرئيسية', doc: 'المنقولات', journey: 'رحلتنا', market: 'التجار', settings: 'الإعدادات',
-            budget: 'الميزانية', paid: 'اتدفع', left: 'فاضل',
+            budget: 'الميزانية', paid: 'اتدفع', left: 'فاضل من الميزانية',
             addItem: 'ضيف بند', items: 'بند', noItems: 'مفيش بنود لسه. ابدأ ببند واحد.',
             all: 'الكل', name: 'الاسم', phone: 'رقم الموبايل', accountType: 'نوع الحساب',
             groom: 'عريس', bride: 'عروسة', merchant: 'تاجر',
@@ -58,7 +58,7 @@
             app: 'Lina',
             tagline: 'Your wedding preparation list, in one place',
             home: 'Home', doc: 'Deed', journey: 'Our journey', market: 'Vendors', settings: 'Settings',
-            budget: 'Budget', paid: 'Paid', left: 'Left',
+            budget: 'Budget', paid: 'Paid', left: 'Left in budget',
             addItem: 'Add item', items: 'items', noItems: 'No items yet. Start with one.',
             all: 'All', name: 'Name', phone: 'Mobile number', accountType: 'Account type',
             groom: 'Groom', bride: 'Bride', merchant: 'Merchant',
@@ -255,7 +255,14 @@
             total += line;
             if (it.paid) paid += line;
         }
-        return { budget: budget, total: total, paid: paid, left: budget - total };
+        return {
+            budget: budget,
+            total: total,
+            paid: paid,
+            left: budget - paid,
+            over: paid > budget ? paid - budget : 0,
+            spentLeft: total - paid
+        };
     }
 
     /* ---------------- router ---------------- */
@@ -403,8 +410,10 @@
         var boxes = h('div', 'money-row');
         [['budget', tot.budget], ['paid', tot.paid], ['left', tot.left]].forEach(function (pair) {
             var box = h('div', 'money-box');
-            box.appendChild(h('span', '', t(pair[0])));
-            box.appendChild(h('b', '', money(pair[1]) + ' ' + cur()));
+            var isOver = pair[0] === 'left' && tot.over > 0;
+            box.appendChild(h('span', '', isOver ? (lang() === 'en' ? 'Over budget' : 'تجاوز الميزانية') : t(pair[0])));
+            box.appendChild(h('b', '', money(isOver ? tot.over : pair[1]) + ' ' + cur()));
+            if (isOver) box.style.color = 'var(--warn)';
             boxes.appendChild(box);
         });
         hero.appendChild(boxes);
@@ -1095,6 +1104,18 @@
                 input.input.value = values[f.key] || '';
                 input.input.dataset.key = f.key;
                 if (f.validation) input.input.dataset.rx = f.validation;
+                if (f.type === 'date') {
+                    var hint = h('div', 'tiny', '');
+                    var paint = function () {
+                        hint.textContent = input.input.value
+                            ? formatDeedDate(input.input.value, false)
+                            : (lang() === 'en' ? 'day / month / year' : 'يوم / شهر / سنة');
+                    };
+                    paint();
+                    input.input.addEventListener('change', paint);
+                    input.input.addEventListener('input', paint);
+                    input.wrap.appendChild(hint);
+                }
                 body.appendChild(input.wrap);
             });
             card.appendChild(body);
