@@ -742,6 +742,10 @@
             addP.addEventListener('click', openPartnerSheet);
             partnerCard.appendChild(addP);
         }
+        var haveCode = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'I have an invite code' : 'عندي كود دعوة');
+        haveCode.type = 'button';
+        haveCode.addEventListener('click', openAcceptInvite);
+        partnerCard.appendChild(haveCode);
         root.appendChild(partnerCard);
 
         var accCard = h('div', 'card stack');
@@ -848,6 +852,45 @@
                 close();
                 toast(t('partnerPending'));
                 render();
+            });
+            sheet.appendChild(btn);
+        });
+    }
+
+
+    function openAcceptInvite() {
+        openSheet(lang() === 'en' ? 'I have an invite code' : 'عندي كود دعوة', function (sheet, close) {
+            sheet.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'Write the code your partner sent you.'
+                : 'اكتب الكود اللي وصلك من شريكك.'));
+            var input = textInput(t('inviteCode'), 'text', 'ABCD1234');
+            input.input.style.direction = 'ltr';
+            sheet.appendChild(input.wrap);
+            var out = h('p', 'muted', '');
+            sheet.appendChild(out);
+            var btn = h('button', 'btn btn-wide', lang() === 'en' ? 'Check the code' : 'راجع الكود');
+            btn.type = 'button';
+            btn.addEventListener('click', function () {
+                var code = input.input.value.trim().toUpperCase();
+                if (code.length < 6) { out.textContent = lang() === 'en' ? 'Code is too short.' : 'الكود قصير.'; return; }
+                out.textContent = lang() === 'en' ? 'Checking…' : 'بنجهّز…';
+                fetch(SUPABASE_URL + '/rest/v1/rpc/lina_read_invite', {
+                    method: 'POST',
+                    headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ p_code: code })
+                }).then(function (r) { return r.json(); }).then(function (rows) {
+                    var invite = Array.isArray(rows) ? rows[0] : null;
+                    if (!invite) {
+                        out.textContent = lang() === 'en' ? 'Code not found.' : 'الكود مش موجود.';
+                        return;
+                    }
+                    S.profile.partnerFrom = { code: code, ownerName: invite.owner_name || '' };
+                    save();
+                    out.textContent = (lang() === 'en' ? 'Linked with ' : 'اتربطت مع ') + (invite.owner_name || '') + '.';
+                    setTimeout(function () { close(); render(); }, 900);
+                }).catch(function () {
+                    out.textContent = lang() === 'en' ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر.';
+                });
             });
             sheet.appendChild(btn);
         });
