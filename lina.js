@@ -1691,6 +1691,14 @@
                 close();
                 toast(t('itemSaved'));
                 render();
+                /* الفاتورة بتترفع للسيرفر بعد الحفظ، عشان البند يكون اتحفظ خلاص والتحديث يثبت */
+                if (draft.invoice && draft.invoice.id && !draft.invoice.remote) {
+                    (function (invId) {
+                        invGet(invId).then(function (rec) {
+                            if (rec && rec.data) invUpload(invId, rec);
+                        }).catch(function () {});
+                    })(draft.invoice.id);
+                }
             });
             sheet.appendChild(saveBtn);
 
@@ -1711,42 +1719,6 @@
     }
 
     /* ---------------- profile sheet ---------------- */
-
-    /* دخول سريع لحساب موجود: بياناتك بترجع من الحساب نفسه، مش بتتكتب تاني */
-    function openSignIn() {
-        openSheet(lang() === 'en' ? 'Sign in' : 'دخول لحسابك', function (sheet, close) {
-            sheet.appendChild(h('p', 'muted', lang() === 'en'
-                ? 'Type the email and password you used before. Your name, number and governorate come back from your account.'
-                : 'اكتب الإيميل والباسورد اللي سجلت بيهم قبل كده. اسمك ورقمك ومحافظتك بيرجعوا من حسابك أوتوماتيك.'));
-            var emailInput = textInput(t('email'), 'email', 'you@example.com');
-            var passInput = textInput(t('password'), 'password', '');
-            sheet.appendChild(emailInput.wrap);
-            sheet.appendChild(passInput.wrap);
-            var err = h('p', 'error', '');
-            sheet.appendChild(err);
-            var btn = h('button', 'btn btn-wide', t('signIn'));
-            btn.type = 'button';
-            btn.addEventListener('click', function () {
-                err.textContent = '';
-                var em = emailInput.input.value.trim(), pw = passInput.input.value;
-                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
-                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                btn.disabled = true;
-                authRequest('token?grant_type=password', { email: em, password: pw })
-                    .then(function (data) {
-                        btn.disabled = false;
-                        if (data && data.access_token) {
-                            storeSession(data);
-                            close();
-                            toast(lang() === 'en' ? 'Welcome back' : 'أهلاً بيك تاني');
-                            reloadState();
-                        } else err.textContent = arabicAuthError(data);
-                    })
-                    .catch(function () { btn.disabled = false; err.textContent = 'مش قادر أوصل للسيرفر'; });
-            });
-            sheet.appendChild(btn);
-        });
-    }
 
     function openProfile() {
         var p = S.profile;
@@ -1795,7 +1767,7 @@
         var card = h('div', 'card stack');
         card.appendChild(h('h2', '', t('partner')));
         card.appendChild(h('p', 'muted', lang() === 'en'
-            ? 'Every person has their own account: their own email and their own password. The invite link never opens a shared account - it only takes your partner to make their own account, and the two accounts link only after both agree. Your list, photos and invoices are not visible to anyone else, not even your partner.'
+            ? 'Every person has their own account: their own email and the 6-digit code that comes to it. The invite link never opens a shared account - it only takes your partner to make their own account, and the two accounts link only after both agree. Your list, photos and invoices are not visible to anyone else, not even your partner.'
             : 'كل واحد ليه حسابه هو بإيميله. لينك الدعوة مش بيفتح حساب مشترك — بيوصّل شريكك إنه يعمل حسابه هو بنفسه، والربط بين الحسابين بيحصل بموافقة الطرفين بس. قايمتك وصورك وفواتيرك محدش بيشوفها، ولا شريكك نفسه.'));
         if (p.partnerName) {
             card.appendChild(h('div', 'kv', p.partnerName + ' · ' + (p.partnerPhone || '')));
@@ -2256,43 +2228,13 @@
                 ? 'Signed in on this account. To sign out, open the menu and press “Sign out”.'
                 : 'إنت داخل بحسابك. عشان تخرج افتح القائمة واضغط «خروج من الحساب».'));
         } else {
-            var emailInput = textInput(t('email'), 'email', 'you@example.com');
-            var passInput = textInput(t('password'), 'password', '');
-            accCard.appendChild(emailInput.wrap);
-            accCard.appendChild(passInput.wrap);
-            var err = h('p', 'error', '');
-            accCard.appendChild(err);
-            var inBtn = h('button', 'btn btn-soft btn-sm', t('signIn'));
-            inBtn.type = 'button';
-            inBtn.addEventListener('click', function () {
-                err.textContent = '';
-                var em = emailInput.input.value.trim(), pw = passInput.input.value;
-                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
-                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
-                    .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else err.textContent = arabicAuthError(data);
-                    })
-                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
-            });
-            accCard.appendChild(inBtn);
-            var upBtn = h('button', 'btn btn-ghost btn-sm', t('signUp'));
-            upBtn.type = 'button';
-            upBtn.addEventListener('click', function () {
-                err.textContent = '';
-                var em = emailInput.input.value.trim(), pw = passInput.input.value;
-                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
-                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
-                    .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else if (data && (data.id || data.user)) err.textContent = 'بعتلك إيميل تأكيد. دوس على اللينك اللي جواه، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد ما تدوس على اللينك.';
-                        else err.textContent = arabicAuthError(data);
-                    })
-                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
-            });
-            accCard.appendChild(upBtn);
+            accCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'You are not signed in on this phone. Sign in with your email and the 6-digit code we send you.'
+                : 'إنت مش داخل بحساب على التليفون ده. الدخول بإيميلك وكود 6 أرقام بنبعتهولك.'));
+            var gateBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Sign in with my email' : 'ادخل بإيميلي');
+            gateBtn.type = 'button';
+            gateBtn.addEventListener('click', function () { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} render(); });
+            accCard.appendChild(gateBtn);
         }
         root.appendChild(accCard);
 
@@ -4120,33 +4062,10 @@
                 sheet.appendChild(h('p', 'muted', lang() === 'en'
                     ? 'Your shop is tied to your account. Sign in here and the form opens right after.'
                     : 'متجرك مربوط بحسابك. سجّل دخول من هنا والفورم هيفتح على طول.'));
-                var emIn = textInput(t('email'), 'email', 'you@example.com');
-                var pwIn = textInput(t('password'), 'password', '');
-                sheet.appendChild(emIn.wrap);
-                sheet.appendChild(pwIn.wrap);
-                var sErr = h('p', 'error', '');
-                sheet.appendChild(sErr);
-                var sBtn = h('button', 'btn btn-wide', t('signIn'));
-                sBtn.type = 'button';
-                sBtn.addEventListener('click', function () {
-                    sErr.textContent = '';
-                    var em = emIn.input.value.trim(), pw = pwIn.input.value;
-                    if (!em || em.indexOf('@') < 1) { sErr.textContent = 'اكتب الإيميل الأول.'; return; }
-                    if (!pw || pw.length < 6) { sErr.textContent = 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                    sBtn.disabled = true;
-                    authRequest('token?grant_type=password', { email: em, password: pw })
-                        .then(function (data) {
-                            sBtn.disabled = false;
-                            if (data && data.access_token) { storeSession(data); reloadState(); close(); toast(t('saved')); openShopSheet(existing); }
-                            else sErr.textContent = arabicAuthError(data);
-                        })
-                        .catch(function () { sBtn.disabled = false; sErr.textContent = 'مش قادر أوصل للسيرفر'; });
-                });
-                sheet.appendChild(sBtn);
-                var upLink = h('button', 'btn btn-ghost btn-sm', t('signUp'));
-                upLink.type = 'button';
-                upLink.addEventListener('click', function () { close(); go('#/settings'); });
-                sheet.appendChild(upLink);
+                var sGate = h('button', 'btn btn-wide', lang() === 'en' ? 'Sign in with my email' : 'ادخل بإيميلي');
+                sGate.type = 'button';
+                sGate.addEventListener('click', function () { close(); try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} render(); });
+                sheet.appendChild(sGate);
                 return;
             }
             var nameInput = textInput(lang() === 'en' ? 'Shop name' : 'اسم النشاط', 'text', '');
