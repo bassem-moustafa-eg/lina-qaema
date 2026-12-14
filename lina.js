@@ -711,6 +711,25 @@
                 if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
                 main.appendChild(sub);
                 row.appendChild(main);
+                var pacts = h('div', 'row row-wrap');
+                var editP = h('button', 'btn btn-ghost btn-sm', t('edit'));
+                editP.type = 'button';
+                editP.addEventListener('click', function () { openProductForm(shop.id, pr); });
+                pacts.appendChild(editP);
+                var delP = h('button', 'btn btn-ghost btn-sm', t('remove'));
+                delP.type = 'button';
+                delP.addEventListener('click', function () {
+                    if (!confirm(lang() === 'en' ? 'Delete this product?' : 'تحذف المنتج ده؟')) return;
+                    delP.disabled = true;
+                    deleteShopProduct(pr.id).then(function (res) {
+                        delP.disabled = false;
+                        if (!res.ok) { toast('مش قادر أحذف المنتج دلوقتي. جرّب تاني.'); return; }
+                        toast(t('deleted'));
+                        render();
+                    });
+                });
+                pacts.appendChild(delP);
+                row.appendChild(pacts);
                 stats.appendChild(row);
             });
         });
@@ -1932,6 +1951,18 @@
         });
     }
 
+    function updateShopProduct(id, product) {
+        return sbFetch('merchant_products?id=eq.' + encodeURIComponent(id), {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: product
+        });
+    }
+
+    function deleteShopProduct(id) {
+        return sbFetch('merchant_products?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+    }
+
     function publicShops() {
         return sbFetch('merchant_shops?published=eq.true&select=*,merchant_products(*)')
             .then(function (res) { return res.ok && Array.isArray(res.data) ? res.data : []; })
@@ -2011,19 +2042,25 @@
         });
     }
 
-    function openProductForm(shopId) {
-        openSheet(t('addProduct'), function (sheet, close) {
+    function openProductForm(shopId, existing) {
+        openSheet(existing ? (lang() === 'en' ? 'Edit product' : 'تعديل المنتج') : t('addProduct'), function (sheet, close) {
             var nameInput = textInput(t('productName'), 'text', '');
             var priceInput = textInput(t('price'), 'number', '0');
             var deliveryInput = textInput(t('delivery'), 'number', '0');
             var discountInput = textInput(t('discount') + ' %', 'number', '0');
+            if (existing) {
+                nameInput.input.value = existing.name || '';
+                priceInput.input.value = existing.price || 0;
+                deliveryInput.input.value = existing.delivery || 0;
+                discountInput.input.value = existing.discount || 0;
+            }
             sheet.appendChild(nameInput.wrap);
             var row = h('div', 'row');
             row.appendChild(priceInput.wrap);
             row.appendChild(deliveryInput.wrap);
             sheet.appendChild(row);
             sheet.appendChild(discountInput.wrap);
-            var imageUrl = '';
+            var imageUrl = (existing && existing.image_url) || '';
             var pickBtn = h('button', 'btn btn-soft btn-sm', t('images'));
             pickBtn.type = 'button';
             var fileInput = h('input');
@@ -2058,13 +2095,15 @@
                 var name = nameInput.input.value.trim();
                 if (name.length < 2) { err.textContent = t('required'); return; }
                 saveBtn.disabled = true;
-                addShopProduct(shopId, {
+                var payload = {
                     name: name,
                     price: Number(priceInput.input.value) || 0,
                     delivery: Number(deliveryInput.input.value) || 0,
                     discount: Number(discountInput.input.value) || 0,
                     image_url: imageUrl || null
-                }).then(function (res) {
+                };
+                var job = existing ? updateShopProduct(existing.id, payload) : addShopProduct(shopId, payload);
+                job.then(function (res) {
                     saveBtn.disabled = false;
                     if (!res.ok) { err.textContent = 'مش قادر أحفظ بيانات المتجر دلوقتي. جرّب تاني بعد شوية.'; return; }
                     close();
