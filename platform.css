@@ -85,3 +85,4 @@
 .lp-step-n { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: rgba(124,92,255,.24); color: #dfe3ff; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .lp-step-t { flex: 1 1 auto; min-width: 0; }
 .lp-sheet b { color: #fff; }
+.lina-demo-tag, .lp-hidden-hard { display: none !important; }

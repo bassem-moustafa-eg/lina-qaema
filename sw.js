@@ -1,5 +1,5 @@
-/* لينا — service worker بسيط: بيخزّن هيكل التطبيق ويشتغل من غير نت */
-const CACHE = 'lina-shell-v1';
+/* لينا — service worker: بيجيب آخر نسخة من النت الأول، ويرجع للكاش لو النت قطع */
+const CACHE = 'lina-shell-v2';
 const SHELL = [
     './',
     './index.html',
@@ -26,19 +26,44 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+function isFresh(request, url) {
+    if (request.mode === 'navigate') return true;
+    const type = request.destination;
+    if (type === 'document' || type === 'script' || type === 'style' || type === 'worker') return true;
+    return /\.(?:html|js|css|webmanifest)$/.test(url.pathname);
+}
+
+async function networkFirst(request) {
+    const cache = await caches.open(CACHE);
+    try {
+        const response = await fetch(request);
+        if (response && response.ok) cache.put(request, response.clone());
+        return response;
+    } catch (error) {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+        const shell = await cache.match('./index.html');
+        if (shell) return shell;
+        throw error;
+    }
+}
+
+async function staleWhileRevalidate(request) {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request);
+    const network = fetch(request)
+        .then((response) => {
+            if (response && response.ok) cache.put(request, response.clone());
+            return response;
+        })
+        .catch(() => null);
+    return hit || (await network) || Response.error();
+}
+
 self.addEventListener('fetch', (event) => {
     const request = event.request;
     if (request.method !== 'GET') return;
-    event.respondWith(
-        caches.match(request).then((hit) => {
-            if (hit) return hit;
-            return fetch(request)
-                .then((response) => {
-                    const copy = response.clone();
-                    caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-                    return response;
-                })
-                .catch(() => caches.match('./index.html'));
-        }),
-    );
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+    event.respondWith(isFresh(request, url) ? networkFirst(request) : staleWhileRevalidate(request));
 });

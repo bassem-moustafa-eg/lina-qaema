@@ -1,0 +1,8 @@
+/sw.js
+  Cache-Control: no-cache
+
+/*.js
+  Cache-Control: public, max-age=600
+
+/*.css
+  Cache-Control: public, max-age=600

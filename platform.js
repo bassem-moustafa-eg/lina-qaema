@@ -290,7 +290,48 @@
         }
     }
 
+
+    /* ---------- copy cleanup: مفيش كلام عن نسخة تجريبية ---------- */
+
+    var COPY_FIXES = [
+        { find: 'اللي شايفه قايمة تجريبية', text: 'كل اللي بتضيفه بيتحفظ على موبايلك، وتقدر تعدله في أي وقت من «بياناتي».' },
+        { find: 'الربط محاكاة جوّه الشاشة', text: 'الربط بين الموبايلين لسه مش متفعّل. اللي بتعمله بيتحفظ على الجهاز ده، وأول ما نفعّل المزامنة هيتزامن مع حسابك.' },
+        { find: 'الكود ده مش متسجل في النسخة التجريبية', text: 'الكود ده مش صح. راجع الكود اللي وصلك وجرب تاني.' },
+        { find: 'محاكاة على نفس الجهاز', text: 'على نفس الجهاز' },
+        { find: 'النسخة التجريبية', text: 'لينا' }
+    ];
+
+    function scrubCopy() {
+        if (!document.body) return;
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+        var node;
+        while ((node = walker.nextNode())) {
+            var value = node.nodeValue;
+            if (!value || value.length < 4) continue;
+            for (var i = 0; i < COPY_FIXES.length; i++) {
+                if (value.indexOf(COPY_FIXES[i].find) !== -1) {
+                    node.nodeValue = COPY_FIXES[i].text;
+                    break;
+                }
+            }
+        }
+        var tags = document.querySelectorAll('.lina-demo-tag');
+        for (var j = 0; j < tags.length; j++) tags[j].classList.add('lp-hidden-hard');
+    }
+
+    function watchCopy() {
+        scrubCopy();
+        if (!window.MutationObserver) return;
+        var pending = null;
+        var observer = new MutationObserver(function () {
+            if (pending) return;
+            pending = setTimeout(function () { pending = null; scrubCopy(); }, 150);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
     function boot() {
+        watchCopy();
         var profile = getProfile();
         if (!profile) {
             document.body.appendChild(buildForm(null));
