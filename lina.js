@@ -1477,36 +1477,114 @@
 
     routes['market'] = function (root) {
         root.appendChild(h('h1', '', t('merchantsTitle')));
-        var addBtn = h('button', 'btn btn-soft btn-sm', t('addProduct'));
-        addBtn.type = 'button';
-        addBtn.addEventListener('click', openProductSheet);
-        root.appendChild(addBtn);
-
-        var products = S.products || [];
-        if (!products.length) {
-            root.appendChild(h('div', 'empty', t('merchantEmpty')));
-            return;
-        }
+        var vendors = window.LINA_VENDORS;
+        var chips = h('div', 'chips');
         var list = h('div', 'stack');
-        list.style.marginTop = '12px';
-        products.slice().reverse().forEach(function (pr) {
-            var card = h('div', 'card row');
-            if (pr.image) {
-                var img = h('img', 'thumb');
-                img.src = pr.image;
-                card.appendChild(img);
+        list.style.marginTop = '10px';
+        chips.style.margin = '10px 0';
+
+        function showVendors(section) {
+            list.innerHTML = '';
+            section.items.forEach(function (item) {
+                var card = h('div', 'card stack');
+                var head = h('div', 'row row-wrap');
+                head.appendChild(h('b', '', item.name));
+                var areaText = [item.area, item.city].filter(Boolean).join(' · ');
+                if (areaText) head.appendChild(h('span', 'badge', areaText));
+                if (item.rating) head.appendChild(h('span', 'badge ok', '* ' + item.rating + (item.reviews ? ' (' + item.reviews + ')' : '')));
+                if (item.phone) {
+                    var verified = item.phone_source === 'official_website';
+                    head.appendChild(h('span', 'badge' + (verified ? ' ok' : ''), verified
+                        ? (lang() === 'en' ? 'Verified' : 'متحقق')
+                        : (lang() === 'en' ? 'Listed' : 'مسجل')));
+                }
+                card.appendChild(head);
+                var desc = lang() === 'en' ? item.description_en : item.description_ar;
+                if (desc) card.appendChild(h('p', 'muted', desc));
+                var actions = h('div', 'row row-wrap');
+                if (item.link) {
+                    var a = h('a', 'btn btn-soft btn-sm', lang() === 'en' ? 'Link' : 'اللينك');
+                    a.href = item.link;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    actions.appendChild(a);
+                }
+                if (item.phone) {
+                    var call = h('a', 'btn btn-sm', t('call'));
+                    call.href = 'tel:' + String(item.phone).replace(/\s/g, '');
+                    actions.appendChild(call);
+                }
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+
+        function showProducts() {
+            list.innerHTML = '';
+            var addBtn = h('button', 'btn btn-soft btn-sm', t('addProduct'));
+            addBtn.type = 'button';
+            addBtn.addEventListener('click', openProductSheet);
+            list.appendChild(addBtn);
+            var products = S.products || [];
+            if (!products.length) {
+                list.appendChild(h('div', 'empty', t('merchantEmpty')));
+                return;
             }
-            var main = h('div', 'item-main');
-            main.appendChild(h('div', 'item-name', pr.name));
-            var sub = h('div', 'item-sub');
-            sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
-            if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
-            if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
-            main.appendChild(sub);
-            card.appendChild(main);
-            list.appendChild(card);
+            products.slice().reverse().forEach(function (pr) {
+                var card = h('div', 'card row');
+                if (pr.image) {
+                    var img = h('img', 'thumb');
+                    img.src = pr.image;
+                    card.appendChild(img);
+                }
+                var main = h('div', 'item-main');
+                main.appendChild(h('div', 'item-name', pr.name));
+                var sub = h('div', 'item-sub');
+                sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
+                if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+                if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
+                main.appendChild(sub);
+                card.appendChild(main);
+                list.appendChild(card);
+            });
+        }
+
+        function paintChips(activeId) {
+            Array.prototype.forEach.call(chips.children, function (c) {
+                c.className = c.dataset.sec === activeId ? 'chip is-on' : 'chip';
+            });
+        }
+
+        if (vendors && vendors.sections && vendors.sections.length) {
+            vendors.sections.forEach(function (section) {
+                var chip = h('button', 'chip', lang() === 'en' ? section.title_en : section.title_ar);
+                chip.type = 'button';
+                chip.dataset.sec = section.id;
+                chip.addEventListener('click', function () {
+                    paintChips(section.id);
+                    showVendors(section);
+                });
+                chips.appendChild(chip);
+            });
+        }
+        var prodChip = h('button', 'chip', lang() === 'en' ? 'My products' : 'منتجاتي');
+        prodChip.type = 'button';
+        prodChip.dataset.sec = 'products';
+        prodChip.addEventListener('click', function () {
+            paintChips('products');
+            showProducts();
         });
+        chips.appendChild(prodChip);
+        root.appendChild(chips);
         root.appendChild(list);
+
+        if (vendors && vendors.sections && vendors.sections.length) {
+            paintChips(vendors.sections[0].id);
+            showVendors(vendors.sections[0]);
+        } else {
+            paintChips('products');
+            showProducts();
+        }
     };
 
     function openProductSheet() {
