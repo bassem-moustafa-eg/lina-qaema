@@ -591,18 +591,39 @@
         card.appendChild(h('p', 'muted', t('tagline')));
 
         var accountType = roleOf();
-        var seg = h('div', 'seg');
-        ['groom', 'bride', 'merchant'].forEach(function (key) {
-            var b = h('button', accountType === key ? 'is-on' : '', t(key));
+        if (accountType === 'merchant') accountType = 'groom';
+        var roleRow = h('div', 'role-pick');
+        var merchantLink = null;
+        ['groom', 'bride'].forEach(function (key) {
+            var b = h('button', 'role-btn' + (accountType === key ? ' is-on' : ''), t(key));
             b.type = 'button';
+            b.dataset.role = key;
             b.addEventListener('click', function () {
                 accountType = key;
-                Array.prototype.forEach.call(seg.children, function (c) { c.className = c === b ? 'is-on' : ''; });
-                weddingWrap.style.display = key === 'merchant' ? 'none' : '';
+                Array.prototype.forEach.call(roleRow.children, function (c) {
+                    if (c.dataset && c.dataset.role) c.className = 'role-btn' + (c.dataset.role === key ? ' is-on' : '');
+                });
+                S.settings.pendingRole = key;
+                S.settings.theme = key;
+                save();
+                applyTheme();
             });
-            seg.appendChild(b);
+            roleRow.appendChild(b);
         });
-        card.appendChild(field(t('accountType'), seg));
+        card.appendChild(roleRow);
+        merchantLink = h('button', 'merchant-link', lang() === 'en' ? 'I am a merchant' : 'أنا تاجر');
+        merchantLink.type = 'button';
+        merchantLink.addEventListener('click', function () {
+            accountType = 'merchant';
+            Array.prototype.forEach.call(roleRow.children, function (c) { if (c.dataset) c.className = 'role-btn'; });
+            S.settings.theme = 'merchant';
+            save();
+            applyTheme();
+            weddingWrap.style.display = 'none';
+            toast(lang() === 'en' ? 'Merchant account' : 'حساب تاجر');
+        });
+        card.appendChild(merchantLink);
+        if (accountType === 'merchant') weddingWrap.style.display = 'none';
 
         var nameInput = textInput(t('name'), 'text', lang() === 'en' ? 'Your name' : 'اكتب اسمك');
         var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
