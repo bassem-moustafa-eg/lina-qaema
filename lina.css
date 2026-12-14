@@ -639,11 +639,17 @@ html[data-theme="bride"] .doc .doc-role { background: #ffe3ec; color: #c0305f; }
     justify-content: center;
     padding: 8px;
     border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, .08);
+    background: var(--card);
+    border: 1px solid var(--line);
     box-shadow: 0 6px 18px rgba(0, 0, 0, .10);
 }
 .doc-bar .btn { flex: 1; }
+.doc-bar .btn-soft,
+.doc-bar .btn-ghost {
+    background: var(--card-2);
+    border: 1px solid var(--line);
+    color: inherit;
+}
 
 body.has-docbar .app { padding-bottom: 200px; }
 @media print { .doc-bar { display: none !important; } }

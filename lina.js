@@ -32,7 +32,7 @@
             themeDark: 'ليلي', themeBride: 'وردي', themeGroom: 'أسود وأصفر', themeLight: 'نهاري',
             partner: 'الشريك', addPartner: 'إضافة شريك', inviteCode: 'كود الدعوة',
             shareWhatsapp: 'ابعت الكود على واتساب', copyCode: 'انسخ الكود',
-            partnerPending: 'الكود جاهز، ابعته لشريكك.',
+            partnerPending: 'الكود ده لسه محدش استخدمه، ومفيش ربط لحد ما شريكك يكتبه ويوافق.',
             settingsTitle: 'الإعدادات', account: 'الحساب', signIn: 'تسجيل الدخول', signOut: 'خروج',
             email: 'الإيميل', password: 'الباسورد', signUp: 'حساب جديد',
             admin: 'لوحة التحكم', adminOnly: 'الصفحة دي لصاحب التطبيق بس.',
@@ -74,7 +74,7 @@
             themeDark: 'Night', themeBride: 'Pink', themeGroom: 'Black & yellow', themeLight: 'Day',
             partner: 'Partner', addPartner: 'Add partner', inviteCode: 'Invite code',
             shareWhatsapp: 'Send the code on WhatsApp', copyCode: 'Copy code',
-            partnerPending: 'The code is ready, send it to your partner.',
+            partnerPending: 'Nobody used this code yet. Nothing is linked until your partner enters it and agrees.',
             settingsTitle: 'Settings', account: 'Account', signIn: 'Sign in', signOut: 'Sign out',
             email: 'Email', password: 'Password', signUp: 'Create account',
             admin: 'Admin panel', adminOnly: 'This page is for the app owner only.',
@@ -650,8 +650,10 @@
         var partnerLine;
         if (p.partnerFrom && p.partnerFrom.code) {
             partnerLine = (lang() === 'en' ? 'Linked with ' : 'مربوط بـ ') + (p.partnerName || p.partnerFrom.ownerName || '') + ' · ' + (lang() === 'en' ? 'code ' : 'كود ') + p.partnerFrom.code;
+        } else if (p.partnerName && p.inviteCode) {
+            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' · your code ' : ' · الكود بتاعك ') + p.inviteCode + (lang() === 'en' ? ' (not linked yet)' : ' (لسه مش مربوط)');
         } else if (p.partnerName) {
-            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' (not linked yet) - send the code' : ' (لسه مش مربوط) — ابعت الكود');
+            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' (no code yet - add the phone)' : ' (مفيش كود لسه — ضيف رقمه)');
         } else {
             partnerLine = (lang() === 'en' ? 'Invite code, partner name, link the two accounts.' : 'كود دعوة، اسم الشريك، وربط الحسابين.');
         }
@@ -1900,6 +1902,14 @@
                 }
             });
             readyCard.appendChild(goBtn);
+            var phoneVal = String(values.husband_phone || '').replace(/[\s\-()]/g, '');
+            if (phoneVal && !/^01[0-9]{9}$/.test(phoneVal)) {
+                var phHint = h('p', 'muted', (lang() === 'en'
+                    ? 'The mobile number is ' + phoneVal.length + ' digits. An Egyptian mobile is 11 digits starting 01.'
+                    : 'رقم الموبايل اللي مكتوب ' + phoneVal.length + ' رقم، والمصري 11 رقم ويبدأ بـ 01. راجعه قبل الطباعة.'));
+                phHint.style.color = '#c0305f';
+                readyCard.appendChild(phHint);
+            }
             missing.slice(0, 4).forEach(function (f) {
                 readyCard.appendChild(h('div', 'kv', '• ' + (lang() === 'en' ? f.label_en : f.label_ar)));
             });
@@ -2098,7 +2108,16 @@
             cols.forEach(function (c) {
                 var cell = '';
                 if (c.key === 'seq') cell = String(index + 1);
-                else if (c.key === 'item_line') cell = it.name + (it.note ? ' — ' + it.note : '') + (it.warranty && it.warranty.place ? ' (ضمان: ' + it.warranty.place + ')' : '');
+                else if (c.key === 'item_line') {
+                    var lineTxt = it.name + (it.note ? ' — ' + it.note : '');
+                    var wG = it.warranty || {};
+                    var wYears = Number(wG.years) || 0;
+                    var wBits = [];
+                    if (wYears) wBits.push('ضمان ' + wYears + (wYears === 1 ? ' سنة' : ' سنين'));
+                    if (wG.place) wBits.push(wG.place);
+                    if (wBits.length) lineTxt += ' (' + wBits.join(' · ') + ')';
+                    cell = lineTxt;
+                }
                 else if (c.key === 'qty') cell = String(it.qty || 1);
                 else if (c.key === 'unit_price') cell = money(it.price);
                 else if (c.key === 'total_price') cell = money((Number(it.price) || 0) * (Number(it.qty) || 1));
@@ -2294,8 +2313,9 @@
                 var pw = pdf.internal.pageSize.getWidth();
                 var ph = pdf.internal.pageSize.getHeight();
                 var margin = 20;
+                var footerH = 24;
                 var imgW = pw - margin * 2;
-                var perPage = Math.floor(canvas.width * (ph - margin * 2) / imgW);
+                var perPage = Math.floor(canvas.width * (ph - margin * 2 - footerH) / imgW);
                 var docRect = doc.getBoundingClientRect();
                 var ratio = canvas.height / docRect.height;
                 var cuts = [];
@@ -2306,6 +2326,12 @@
                     if (b > 20 && b < canvas.height - 20) cuts.push(b);
                 }
                 cuts.sort(function (a, b) { return a - b; });
+                var blocks = [];
+                var tables = doc.querySelectorAll('table');
+                for (var ti = 0; ti < tables.length; ti++) {
+                    var tr2 = tables[ti].getBoundingClientRect();
+                    blocks.push({ top: Math.round((tr2.top - docRect.top) * ratio), bottom: Math.round((tr2.bottom - docRect.top) * ratio) });
+                }
                 var y = 0, page = 0, guard = 0;
                 while (y < canvas.height && guard < 40) {
                     guard++;
@@ -2318,6 +2344,14 @@
                             if (cuts[j] > y + 8 && cuts[j] <= limit && cuts[j] > best) best = cuts[j];
                         }
                         if (best > 0) cut = best;
+                        for (var bi = 0; bi < blocks.length; bi++) {
+                            var blk = blocks[bi];
+                            if (blk.top < cut && cut < blk.bottom) {
+                                if (blk.top > y + 40) cut = blk.top;
+                                else if (blk.bottom - blk.top < perPage) cut = blk.bottom;
+                            }
+                        }
+                        if (cut <= y + 8) cut = Math.min(y + perPage, canvas.height);
                     }
                     var part = document.createElement('canvas');
                     part.width = canvas.width;
@@ -2330,6 +2364,15 @@
                     pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, part.height * imgW / canvas.width);
                     y = cut;
                     page++;
+                }
+                var totalPages = page;
+                var serial = S.deedSerial || '';
+                for (var pi = 1; pi <= totalPages; pi++) {
+                    pdf.setPage(pi);
+                    pdf.setFontSize(8);
+                    pdf.setTextColor(110);
+                    pdf.text(String(pi) + ' / ' + String(totalPages), pw / 2, ph - 12, { align: 'center' });
+                    if (serial) pdf.text(serial, margin, ph - 12);
                 }
                 var blob = pdf.output('blob');
                 var url = URL.createObjectURL(blob);
