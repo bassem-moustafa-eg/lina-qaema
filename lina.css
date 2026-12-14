@@ -653,3 +653,12 @@ html[data-theme="bride"] .doc .doc-role { background: #ffe3ec; color: #c0305f; }
 
 body.has-docbar .app { padding-bottom: 200px; }
 @media print { .doc-bar { display: none !important; } }
+
+/* سطر صغير أسفل شاشة الافتتاح */
+.splash-credit {
+    margin-top: 14px;
+    font-size: 10.5px;
+    letter-spacing: .2px;
+    opacity: .45;
+    font-weight: 500;
+}

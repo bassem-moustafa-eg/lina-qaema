@@ -135,18 +135,13 @@
         try {
             var raw = localStorage.getItem(bucketKey());
             if (!raw) {
-                // أول دخول بحساب: لو فيه بيانات اتعملت قبل التسجيل، تتنقل للحساب مرة واحدة
+                // مفيش نقل أوتوماتيك لبيانات الجهاز: بنسأل صاحبها الأول
                 var session0 = getSession();
                 var guestRaw = localStorage.getItem(KEY + ':guest') || localStorage.getItem(KEY);
                 if (session0 && session0.userId && guestRaw) {
                     try {
                         var g = JSON.parse(guestRaw);
-                        if (g && g.profile && !g.claimedBy) {
-                            g.claimedBy = session0.userId;
-                            localStorage.setItem(bucketKey(), JSON.stringify(g));
-                            localStorage.setItem(KEY + ':guest', JSON.stringify({ claimedBy: session0.userId }));
-                            raw = JSON.stringify(g);
-                        }
+                        if (g && g.profile && !g.claimedBy) window.__linaGuestClaim = g;
                     } catch (e2) { /* ignore */ }
                 }
             }
@@ -622,6 +617,39 @@
             return;
         }
         var tot = totals();
+
+        if (window.__linaGuestClaim) {
+            var claimCard = h('div', 'card stack');
+            claimCard.appendChild(h('h2', '', lang() === 'en' ? 'A list on this phone' : 'في قايمة على الجهاز ده'));
+            var guestName = (window.__linaGuestClaim.profile && window.__linaGuestClaim.profile.name) || '';
+            claimCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'There is a list saved on this phone' + (guestName ? ' for ' + guestName : '') + '. Do you want to move it into this account?'
+                : 'فيه قايمة محفوظة على التليفون ده' + (guestName ? ' باسم ' + guestName : '') + '. تحب تنقلها للحساب ده؟'));
+            var claimRow = h('div', 'row row-wrap');
+            var claimYes = h('button', 'btn btn-sm', lang() === 'en' ? 'Yes, move it here' : 'أيوه، انقلها');
+            claimYes.type = 'button';
+            claimYes.addEventListener('click', function () {
+                var g = window.__linaGuestClaim;
+                var session = getSession();
+                g.claimedBy = session.userId;
+                try { localStorage.setItem(bucketKey(), JSON.stringify(g)); } catch (e) {}
+                try { localStorage.setItem(KEY + ':guest', JSON.stringify({ claimedBy: session.userId })); } catch (e) {}
+                window.__linaGuestClaim = null;
+                reloadState();
+                toast(lang() === 'en' ? 'Moved into your account' : 'اتنقلت لحسابك');
+            });
+            claimRow.appendChild(claimYes);
+            var claimNo = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'No, leave it' : 'لأ، سيبها');
+            claimNo.type = 'button';
+            claimNo.addEventListener('click', function () {
+                try { localStorage.removeItem(KEY + ':guest'); } catch (e) {}
+                window.__linaGuestClaim = null;
+                render();
+            });
+            claimRow.appendChild(claimNo);
+            claimCard.appendChild(claimRow);
+            root.appendChild(claimCard);
+        }
 
         if (!p.city) {
             var cityBanner = h('div', 'card stack');
@@ -2664,6 +2692,13 @@
                 if (!getSession()) { err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.'; return; }
                 var name = nameInput.input.value.trim();
                 if (name.length < 2) { err.textContent = t('required'); return; }
+                var productCount = (existing && (existing.merchant_products || []).length) || 0;
+                if (pubBox.checked && productCount < 1) {
+                    err.textContent = lang() === 'en'
+                        ? 'Add at least one product first, then publish. An empty shop confuses customers.'
+                        : 'ضيف منتج واحد على الأقل الأول وبعدها انشر. متجر فاضي بيلخبط العميل.';
+                    return;
+                }
                 btn.disabled = true;
                 saveShop({
                     business_name: name,
@@ -3263,6 +3298,26 @@
         });
     }
 
+    routes['about'] = function (root) {
+        root.appendChild(h('h1', '', lang() === 'en' ? 'About Lina' : 'عن التطبيق'));
+        var c1 = h('div', 'card stack');
+        c1.appendChild(h('h2', '', 'Lina · لينا'));
+        c1.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Lina keeps the wedding preparation list for both of you in one place: items, prices, invoices, warranties, and the movables list ready to print.'
+            : 'لينا بتحفظ قايمة تجهيز الجواز لك ولشريكك في مكان واحد: البنود والأسعار والفواتير والضمانات، وقائمة المنقولات جاهزة للطباعة.'));
+        root.appendChild(c1);
+        var c2 = h('div', 'card stack');
+        c2.appendChild(h('h2', '', lang() === 'en' ? 'Talk to us' : 'كلّمنا'));
+        c2.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Any complaint or idea goes straight to us from the feedback page.'
+            : 'أي شكوى أو اقتراح بيوصلنا على طول من صفحة الشكاوي والاقتراحات.'));
+        var fbBtn2 = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات');
+        fbBtn2.type = 'button';
+        fbBtn2.addEventListener('click', function () { go('#/feedback'); });
+        c2.appendChild(fbBtn2);
+        root.appendChild(c2);
+    };
+
     routes['feedback'] = function (root) {
         root.appendChild(h('h1', '', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'));
         root.appendChild(h('p', 'muted', lang() === 'en'
@@ -3345,12 +3400,22 @@
 
     function renderAdminPanel(root) {
         var card = h('div', 'card stack');
-        card.appendChild(h('div', 'kv', t('items') + ': ' + S.items.length));
-        var marketKv = h('div', 'kv', lang() === 'en' ? 'Shops: …' : 'المتاجر: …');
-        card.appendChild(marketKv);
+        var statsRow = h('div', 'row row-wrap');
+        var accKv = h('div', 'kv', lang() === 'en' ? 'Accounts: …' : 'الحسابات: …');
+        var shopKv = h('div', 'kv', lang() === 'en' ? 'Shops: …' : 'المتاجر: …');
+        var pubKv = h('div', 'kv', lang() === 'en' ? 'Published: …' : 'منشور: …');
+        statsRow.appendChild(accKv);
+        statsRow.appendChild(shopKv);
+        statsRow.appendChild(pubKv);
+        card.appendChild(statsRow);
         card.appendChild(h('div', 'kv', t('email') + ': ' + getSession().email));
         card.appendChild(h('div', 'kv', (lang() === 'en' ? 'Panel address: ' : 'لينك اللوحة: ') + '/#/admin'));
         root.appendChild(card);
+
+        var searchWrap = h('div', 'card stack');
+        var searchInput = textInput(lang() === 'en' ? 'Search by email' : 'دوّر بالإيميل', 'search', 'name@example.com');
+        searchWrap.appendChild(searchInput.wrap);
+        root.appendChild(searchWrap);
 
         var fbOut = h('div', 'stack');
         fbOut.style.marginTop = '12px';
@@ -3390,19 +3455,49 @@
         }).then(function (r) { return r.json(); }).then(function (data) {
             out.innerHTML = '';
             if (!Array.isArray(data)) {
+                accKv.textContent = lang() === 'en' ? 'Accounts: —' : 'الحسابات: —';
                 out.appendChild(h('p', 'muted', 'مفيش بيانات متاحة: ' + JSON.stringify(data).slice(0, 140)));
                 return;
             }
+            accKv.textContent = (lang() === 'en' ? 'Accounts: ' : 'الحسابات: ') + data.length;
             if (!data.length) out.appendChild(h('p', 'muted', 'مفيش حسابات لسه.'));
-            data.forEach(function (u) {
-                var row = h('div', 'card row');
+            function paintUsers(filter) {
+                Array.prototype.slice.call(out.querySelectorAll('.admin-user')).forEach(function (n) { n.remove(); });
+                var q = String(filter || '').trim().toLowerCase();
+                var shown = data.filter(function (u) {
+                    if (!q) return true;
+                    return (String(u.email || '') + ' ' + String(u.display_name || '')).toLowerCase().indexOf(q) > -1;
+                });
+                if (!shown.length) {
+                    out.appendChild(h('p', 'muted admin-user', 'مفيش حساب بالبحث ده.'));
+                    return;
+                }
+                shown.forEach(function (u) { renderAdminUser(u); });
+            }
+            searchInput.input.addEventListener('input', function () { paintUsers(searchInput.input.value); });
+            function renderAdminUser(u) {
+                var row = h('div', 'card row admin-user');
                 var main = h('div', 'item-main');
                 main.appendChild(h('div', 'item-name', u.display_name || u.email || u.id));
                 main.appendChild(h('div', 'item-sub', (u.email || '') + ' · ' + (u.role || 'user') + (u.suspended ? ' · موقوف' : '')));
+                var detail = h('div', 'item-sub');
+                detail.textContent = 'ID: ' + u.id + (u.created_at ? ' · ' + String(u.created_at).slice(0, 10) : '');
+                detail.style.display = 'none';
+                main.appendChild(detail);
+                var more = h('button', 'btn btn-ghost btn-sm', 'تفاصيل');
+                more.type = 'button';
+                more.addEventListener('click', function () {
+                    detail.style.display = detail.style.display === 'none' ? '' : 'none';
+                });
+                main.appendChild(more);
                 row.appendChild(main);
-                var toggle = h('button', 'btn btn-ghost btn-sm', u.suspended ? 'تشغيل' : 'إيقاف');
+                var toggle = h('button', 'btn btn-ghost btn-sm', u.suspended ? 'إرجاع' : 'إيقاف');
                 toggle.type = 'button';
                 toggle.addEventListener('click', function () {
+                    var ask = u.suspended
+                        ? 'ترجّع حساب ' + (u.email || u.id) + '؟'
+                        : 'توقف حساب ' + (u.email || u.id) + '؟ المستخدم مش هيقدر يدخل.';
+                    if (!confirm(ask)) return;
                     toggle.disabled = true;
                     sbFetch('rpc/lina_admin_set_suspended', {
                         method: 'POST',
@@ -3415,7 +3510,9 @@
                 });
                 row.appendChild(toggle);
                 out.appendChild(row);
-            });
+            }
+            paintUsers('');
+
 
             var shopsOut = h('div', 'stack');
             shopsOut.style.marginTop = '18px';
@@ -3426,19 +3523,31 @@
                     var shops = res.ok && Array.isArray(res.data) ? res.data : [];
                     var totalProducts = 0;
                     shops.forEach(function (sh) { totalProducts += (sh.merchant_products || []).length; });
-                    marketKv.textContent = lang() === 'en'
-                        ? 'Shops: ' + shops.length + ' · products: ' + totalProducts
-                        : 'المتاجر: ' + shops.length + ' · منتجات: ' + totalProducts;
+                    var publishedCount = shops.filter(function (sh) { return sh.published; }).length;
+                    shopKv.textContent = (lang() === 'en' ? 'Shops: ' : 'المتاجر: ') + shops.length + (lang() === 'en' ? ' · products: ' : ' · منتجات: ') + totalProducts;
+                    pubKv.textContent = (lang() === 'en' ? 'Published: ' : 'منشور: ') + publishedCount;
                     if (!shops.length) { shopsOut.appendChild(h('p', 'muted', 'مفيش متاجر.')); return; }
                     shops.forEach(function (shop) {
                         var card = h('div', 'card row');
                         var main = h('div', 'item-main');
                         main.appendChild(h('div', 'item-name', shop.business_name));
-                        main.appendChild(h('div', 'item-sub', [shopCatName(shop.category), shop.city, (shop.merchant_products || []).length + ' منتج', shop.published ? 'منشور' : 'مخفي'].filter(Boolean).join(' · ')));
+                        var pCount = (shop.merchant_products || []).length;
+                        main.appendChild(h('div', 'item-sub', [shopCatName(shop.category), shop.city, pCount + ' منتج', shop.published ? 'منشور' : 'مخفي'].filter(Boolean).join(' · ')));
+                        if (shop.published && pCount === 0) {
+                            main.appendChild(h('div', 'item-sub', 'منشور من غير منتجات: يفضل يتخفي لحد ما يضيف منتج.'));
+                        }
+                        (shop.merchant_products || []).forEach(function (pr) {
+                            main.appendChild(h('div', 'item-sub', '• ' + pr.name + ' — ' + money(pr.price)));
+                        });
                         card.appendChild(main);
                         var pub = h('button', 'btn btn-ghost btn-sm', shop.published ? 'اخفي' : 'انشر');
                         pub.type = 'button';
                         pub.addEventListener('click', function () {
+                            if (!shop.published && pCount === 0) {
+                                toast('مينفعش ينشر وهو فاضي: لازم منتج واحد على الأقل.');
+                                return;
+                            }
+                            if (!confirm(shop.published ? 'تخفي متجر ' + shop.business_name + '؟' : 'تنشر متجر ' + shop.business_name + '؟')) return;
                             pub.disabled = true;
                             sbFetch('rpc/lina_admin_set_shop_published', {
                                 method: 'POST',
