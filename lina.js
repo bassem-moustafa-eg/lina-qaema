@@ -284,6 +284,19 @@
         var view = routes[root] || routes[''];
         var app = document.getElementById('app');
         app.innerHTML = '';
+        if (path !== '/start') {
+            var bar = h('div', 'topbar');
+            var logo = h('img', 'topbar-logo');
+            logo.src = './logo.svg';
+            logo.alt = 'لينا';
+            bar.appendChild(logo);
+            var wordmark = h('div');
+            wordmark.appendChild(h('div', 'topbar-name', lang() === 'en' ? 'Lina' : 'لينا'));
+            wordmark.appendChild(h('div', 'topbar-tag', lang() === 'en' ? 'Wedding prep list' : 'قايمة تجهيز الجواز'));
+            bar.appendChild(wordmark);
+            bar.appendChild(h('div', 'spacer'));
+            app.appendChild(bar);
+        }
         var nav = h('div', 'nav');
         [['', 'home'], ['doc', 'doc'], ['journey', 'journey'], ['market', 'market'], ['settings', 'settings']].forEach(function (pair) {
             var a = h('a');
@@ -456,7 +469,13 @@
 
         var shown = S.items.filter(function (it) { return activeCat === 'all' || it.cat === activeCat; });
         if (!shown.length) {
-            root.appendChild(h('div', 'empty', t('noItems')));
+            var empty = h('div', 'empty');
+            empty.appendChild(h('div', 'empty-ico', '+'));
+            empty.appendChild(h('b', '', lang() === 'en' ? 'Your list is empty' : 'قايمتك لسه فاضية'));
+            empty.appendChild(h('span', '', lang() === 'en'
+                ? 'Add the first item and Lina keeps the price, the invoice and the warranty for you.'
+                : 'ابدأ بأول بند، ولينا هتحفظ لك السعر والفاتورة والضمان.'));
+            root.appendChild(empty);
             return;
         }
         CATS.forEach(function (c) {
@@ -2039,6 +2058,16 @@
 
     applyTheme();
     render();
+
+    (function hideSplash() {
+        var splash = document.getElementById('splash');
+        if (!splash) return;
+        var hide = function () {
+            splash.classList.add('is-hidden');
+            setTimeout(function () { splash.remove(); }, 600);
+        };
+        setTimeout(hide, 1500);
+    })();
 
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

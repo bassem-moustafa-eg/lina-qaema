@@ -12,16 +12,24 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="لينا">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
-<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-startup-image" href="./icons/splash-1170x2532.png">
 <link rel="stylesheet" href="./lina.css">
 </head>
 <body>
+<div id="splash" class="splash" aria-hidden="true">
+  <div class="splash-inner">
+    <img class="splash-logo" src="./logo.svg" alt="لينا" width="96" height="96">
+    <div class="splash-name">لينا</div>
+    <div class="splash-line">قايمة تجهيز الجواز، لك ولشريكك في مكان واحد</div>
+  </div>
+</div>
 <div id="app" class="app"></div>
 <div id="overlay-root"></div>
-<script src="./deed-data.js" defer></script>
 <script src="./vendors-data.js" defer></script>
 <script src="./journey-data.js" defer></script>
+<script src="./deed-data.js" defer></script>
 <script src="./lina.js" defer></script>
 </body>
 </html>
