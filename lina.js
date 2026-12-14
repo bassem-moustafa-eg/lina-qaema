@@ -115,7 +115,7 @@
         return {
             v: 2,
             profile: null,
-            budget: 500000,
+            budget: 0,
             items: [],
             products: [],
             merchant: null,
@@ -326,6 +326,7 @@
         doc: 'M6 2h8l4 4v16H6zM14 2v4h4',
         journey: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z',
         market: 'M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 016 0v2',
+        menu: 'M4 6h16M4 12h16M4 18h16',
         settings: 'M12 8a4 4 0 100 8 4 4 0 000-8zm9 4l-2 .5-.6 1.4 1.2 1.7-1.6 1.6-1.7-1.2-1.4.6L15 19h-2l-.5-2-1.4-.6-1.7 1.2L7.8 16l1.2-1.7-.6-1.4L6 12v-2l2-.5.6-1.4L7.4 6.4 9 4.8l1.7 1.2 1.4-.6L13 3h2l.5 2 1.4.6 1.7-1.2 1.6 1.6-1.2 1.7.6 1.4L21 10z',
         plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
         back: 'M10 6l-6 6 6 6V6zm10 0l-6 6 6 6V6z'
@@ -420,23 +421,15 @@
                     : (lang() === 'en' ? 'Groom' : 'عريس')));
             bar.appendChild(roleTag);
             bar.appendChild(h('div', 'spacer'));
+            var menuBtn = h('button', 'icon-btn menu-btn');
+            menuBtn.type = 'button';
+            menuBtn.setAttribute('aria-label', lang() === 'en' ? 'Menu' : 'القائمة');
+            menuBtn.appendChild(svg(ICON.menu));
+            menuBtn.addEventListener('click', function () { openSidebar(); });
+            bar.appendChild(menuBtn);
             app.appendChild(bar);
         }
-        var nav = h('div', 'nav');
-        var merchantNav = S.profile && S.profile.accountType === 'merchant';
-        var navItems = merchantNav
-            ? [['market/shop', 'market', lang() === 'en' ? 'My shop' : 'متجري'], ['market/all', 'market', lang() === 'en' ? 'Market' : 'السوق'], ['settings', 'settings', t('settings')]]
-            : [['', 'home', t('home')], ['doc', 'doc', t('doc')], ['journey', 'journey', t('journey')], ['market', 'market', t('market')], ['settings', 'settings', t('settings')]];
-        navItems.forEach(function (pair) {
-            var a = h('a');
-            a.href = '#/' + pair[0];
-            a.appendChild(svg(ICON[pair[1]]));
-            a.appendChild(h('span', '', pair[2]));
-            var navRoot = pair[0].split('/')[0];
-            var on = merchantNav ? (path === '/' + pair[0] || (pair[0] === 'market/all' && path === '/market')) : root === navRoot;
-            if (on) a.className = 'is-on';
-            nav.appendChild(a);
-        });
+        var nav = buildSidebar(path, root);
         document.body.classList.remove('has-docbar');
         view(app, parts.slice(1));
         var foot = h('div', 'app-foot');
@@ -512,6 +505,83 @@
             if (nearNames.indexOf(c) > -1) { near.push(item); return; }
         });
         return { same: same, near: near };
+    }
+
+    function sidebarItems() {
+        var merchant = S.profile && S.profile.accountType === 'merchant';
+        var navSec = merchant
+            ? [
+                ['#/market/shop', lang() === 'en' ? 'My shop' : 'متجري'],
+                ['#/market/all', lang() === 'en' ? 'The market' : 'السوق'],
+                ['#/settings', t('settings')]
+            ]
+            : [
+                ['#/', t('home')],
+                ['#/list', lang() === 'en' ? 'My list' : 'قايمتي'],
+                ['#/doc', lang() === 'en' ? 'The deed' : 'قائمة المنقولات'],
+                ['#/journey', t('journey')],
+                ['#/market', t('market')],
+                ['#/settings', t('settings')]
+            ];
+        var addSec = merchant
+            ? [
+                ['#/feedback', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'],
+                ['#/about', lang() === 'en' ? 'About Lina' : 'عن التطبيق']
+            ]
+            : [
+                ['#/deposit', lang() === 'en' ? 'Deposit record' : 'سجل العربون'],
+                ['#/log', lang() === 'en' ? 'Warranty and price log' : 'الضمان وسجل الأسعار'],
+                ['#/partner', lang() === 'en' ? 'Partner and linking' : 'الشريك وربط الحسابين'],
+                ['#/feedback', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'],
+                ['#/about', lang() === 'en' ? 'About Lina' : 'عن التطبيق']
+            ];
+        return { nav: navSec, add: addSec };
+    }
+
+    function buildSidebar(path, root) {
+        var wrap = h('div', 'sidebar');
+        var scrim = h('div', 'sidebar-scrim');
+        var panel = h('aside', 'sidebar-panel');
+        var head = h('div', 'sidebar-head');
+        head.appendChild(h('b', '', lang() === 'en' ? 'Menu' : 'القائمة'));
+        var closeBtn = h('button', 'icon-btn', '×');
+        closeBtn.type = 'button';
+        closeBtn.addEventListener('click', function () { wrap.classList.remove('is-open'); });
+        head.appendChild(closeBtn);
+        panel.appendChild(head);
+
+        var items = sidebarItems();
+        function section(title, list) {
+            panel.appendChild(h('div', 'sidebar-title', title));
+            list.forEach(function (pair) {
+                var a = h('a', 'sidebar-link');
+                a.href = pair[0];
+                a.textContent = pair[1];
+                if (('#' + path) === pair[0]) a.className = 'sidebar-link is-on';
+                a.addEventListener('click', function () { wrap.classList.remove('is-open'); });
+                panel.appendChild(a);
+            });
+        }
+        section(lang() === 'en' ? 'Go to' : 'التنقل', items.nav);
+        section(lang() === 'en' ? 'More' : 'إضافات', items.add);
+        var addItemBtn = h('button', 'btn btn-wide', t('addItem'));
+        addItemBtn.type = 'button';
+        addItemBtn.addEventListener('click', function () { wrap.classList.remove('is-open'); openItem(null); });
+        panel.appendChild(addItemBtn);
+        var pdf = h('button', 'btn btn-soft btn-wide', lang() === 'en' ? 'Download the PDF' : 'حمّل الـPDF');
+        pdf.type = 'button';
+        pdf.addEventListener('click', function () { wrap.classList.remove('is-open'); go('#/doc'); });
+        panel.appendChild(pdf);
+
+        wrap.appendChild(scrim);
+        wrap.appendChild(panel);
+        scrim.addEventListener('click', function () { wrap.classList.remove('is-open'); });
+        return wrap;
+    }
+
+    function openSidebar() {
+        var sb = document.querySelector('.sidebar');
+        if (sb) sb.classList.add('is-open');
     }
 
     routes['start'] = function (root) {
@@ -613,6 +683,54 @@
 
     var activeCat = 'all';
 
+    routes['list'] = function (root) {
+        var tot = totals();
+        root.appendChild(h('h1', '', lang() === 'en' ? 'My list' : 'قايمتي'));
+        var head = h('div', 'card row');
+        var headMain = h('div', 'item-main');
+        headMain.appendChild(h('div', 'item-name', money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
+        headMain.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Left in budget: ' : 'فاضل من الميزانية: ') + money(tot.left) + ' ' + cur()));
+        head.appendChild(headMain);
+        var pdfBtn = h('button', 'btn btn-sm', lang() === 'en' ? 'Download PDF' : 'حمّل PDF');
+        pdfBtn.type = 'button';
+        pdfBtn.addEventListener('click', function () { go('#/doc'); });
+        head.appendChild(pdfBtn);
+        root.appendChild(head);
+
+        var chips = h('div', 'chips');
+        var allChip = h('button', 'chip' + (activeCat === 'all' ? ' is-on' : ''), t('all'));
+        allChip.type = 'button';
+        allChip.addEventListener('click', function () { activeCat = 'all'; render(); });
+        chips.appendChild(allChip);
+        CATS.forEach(function (c) {
+            var chip = h('button', 'chip' + (activeCat === c.id ? ' is-on' : ''), c[lang()]);
+            chip.type = 'button';
+            chip.addEventListener('click', function () { activeCat = c.id; render(); });
+            chips.appendChild(chip);
+        });
+        root.appendChild(chips);
+
+        var shown = S.items.filter(function (it) { return activeCat === 'all' || it.cat === activeCat; });
+        if (!shown.length) {
+            var empty = h('div', 'empty');
+            empty.appendChild(h('div', 'empty-ico', '+'));
+            empty.appendChild(h('b', '', lang() === 'en' ? 'Your list is empty' : 'قايمتك لسه فاضية'));
+            empty.appendChild(h('span', '', lang() === 'en'
+                ? 'Add the first item and Lina keeps the price, the invoice and the warranty for you.'
+                : 'ابدأ بأول بند، وLina هتحفظ لك السعر والفاتورة والضمان.'));
+            empty.style.cursor = 'pointer';
+            empty.addEventListener('click', function () { openItem(null); });
+            root.appendChild(empty);
+            return;
+        }
+        CATS.forEach(function (c) {
+            var group = shown.filter(function (it) { return it.cat === c.id; });
+            if (!group.length) return;
+            root.appendChild(h('div', 'cat-title', c[lang()]));
+            group.forEach(function (it) { root.appendChild(itemRow(it)); });
+        });
+    };
+
     routes[''] = function (root) {
         var p = S.profile;
         if (p.accountType === 'merchant') {
@@ -657,9 +775,6 @@
         if (!p.city) {
             var cityBanner = h('div', 'card stack');
             cityBanner.appendChild(h('h2', '', lang() === 'en' ? 'Pick your governorate' : 'اختار محافظتك'));
-            cityBanner.appendChild(h('p', 'muted', lang() === 'en'
-                ? 'So we show the shops and places near you first.'
-                : 'عشان نوريك التجار والأماكن اللي قريبة منك الأول، والبعيد ما يزحمكش.'));
             var bannerSel = govSelect('');
             cityBanner.appendChild(bannerSel);
             var bannerBtn = h('button', 'btn btn-soft btn-sm', t('save'));
@@ -675,72 +790,13 @@
             root.appendChild(cityBanner);
         }
 
-        var partnerEntry = h('div', 'card row');
-        var partnerEntryMain = h('div', 'item-main');
-        partnerEntryMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Partner and linking' : 'الشريك وربط الحسابين'));
-        var partnerLine;
-        if (p.partnerFrom && p.partnerFrom.code) {
-            partnerLine = (lang() === 'en' ? 'Linked with ' : 'مربوط بـ ') + (p.partnerName || p.partnerFrom.ownerName || '') + ' · ' + (lang() === 'en' ? 'code ' : 'كود ') + p.partnerFrom.code;
-        } else if (p.partnerName && p.inviteCode) {
-            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' · your code ' : ' · الكود بتاعك ') + p.inviteCode + (lang() === 'en' ? ' (not linked yet)' : ' (لسه مش مربوط)');
-        } else if (p.partnerName) {
-            partnerLine = (lang() === 'en' ? 'Partner: ' : 'الشريك: ') + p.partnerName + (lang() === 'en' ? ' (no code yet - add the phone)' : ' (مفيش كود لسه — ضيف رقمه)');
-        } else {
-            partnerLine = (lang() === 'en' ? 'Invite code, partner name, link the two accounts.' : 'كود دعوة، اسم الشريك، وربط الحسابين.');
-        }
-        partnerEntryMain.appendChild(h('div', 'item-sub', partnerLine));
-        partnerEntry.appendChild(partnerEntryMain);
-        var partnerEntryBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
-        partnerEntryBtn.type = 'button';
-        partnerEntryBtn.addEventListener('click', function () { go('#/partner'); });
-        partnerEntry.appendChild(partnerEntryBtn);
-
-        root.appendChild(partnerEntry);
-
-        var depositEntry = h('div', 'card row');
-        var depMain = h('div', 'item-main');
-        depMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Deposit record' : 'سجل العربون'));
-        depMain.appendChild(h('div', 'item-sub', (S.deposit && S.deposit.amount
-            ? (lang() === 'en' ? 'Paid: ' : 'دفعت: ') + money(S.deposit.amount) + ' ' + cur() + (S.deposit.vendor ? ' · ' + S.deposit.vendor : '')
-            : (lang() === 'en' ? 'Record the deposit and what comes back if you cancel.' : 'سجّل العربون واعرف بيرجع منه كام لو ألغيت.'))));
-        depositEntry.appendChild(depMain);
-        var depBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
-        depBtn.type = 'button';
-        depBtn.addEventListener('click', function () { go('#/deposit'); });
-        depositEntry.appendChild(depBtn);
-        root.appendChild(depositEntry);
-
-        var logEntry = h('div', 'card row');
-        var logMain = h('div', 'item-main');
-        logMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'Warranties and price log' : 'الضمان وسجل الأسعار'));
-        logMain.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Warranty expiry and every price change.' : 'انتهاء الضمان وكل تغيير في السعر.')));
-        logEntry.appendChild(logMain);
-        var logBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Open' : 'افتح');
-        logBtn.type = 'button';
-        logBtn.addEventListener('click', function () { go('#/log'); });
-        logEntry.appendChild(logBtn);
-        root.appendChild(logEntry);
-
         var hero = h('div', 'hero');
         var top = h('div', 'hero-top');
         top.appendChild(h('div', 'avatar', (p.name || 'ل').trim().charAt(0)));
         var who = h('div');
         who.appendChild(h('div', 'hero-name', p.name));
-        who.appendChild(h('div', 'tiny', (roleOf() === 'bride' ? 'يا قمراية' : 'يا صاحبي')));
-        who.appendChild(h('div', 'hero-meta', p.phone || ''));
-        var meta = h('div', 'tiny');
-        var bits = [t(p.accountType || 'groom')];
-        if (p.weddingDate) bits.push(p.weddingDate);
-        meta.textContent = bits.join(' · ');
-        who.appendChild(meta);
+        who.appendChild(h('div', 'hero-meta', [p.phone, p.city].filter(Boolean).join(' · ')));
         top.appendChild(who);
-        var spacer = h('div', 'spacer');
-        top.appendChild(spacer);
-        var profBtn = h('button', 'icon-btn');
-        profBtn.type = 'button';
-        profBtn.appendChild(svg(ICON.settings));
-        profBtn.addEventListener('click', function () { openProfile(); });
-        top.appendChild(profBtn);
         hero.appendChild(top);
 
         var boxes = h('div', 'money-row');
@@ -748,7 +804,7 @@
             var box = h('div', 'money-box');
             var isOver = pair[0] === 'left' && tot.over > 0;
             box.appendChild(h('span', '', isOver ? (lang() === 'en' ? 'Over budget' : 'تجاوز الميزانية') : t(pair[0])));
-            box.appendChild(h('b', '', money(isOver ? tot.over : pair[1]) + ' ' + cur()));
+            box.appendChild(h('b', '', (tot.budget ? money(isOver ? tot.over : pair[1]) : '—') + (tot.budget ? ' ' + cur() : '')));
             if (isOver) box.style.color = 'var(--warn)';
             boxes.appendChild(box);
         });
@@ -759,56 +815,48 @@
         fill.style.width = Math.min(100, tot.budget > 0 ? Math.round(tot.paid / tot.budget * 100) : 0) + '%';
         bar.appendChild(fill);
         hero.appendChild(bar);
-        hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'Total list: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
+        hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'List total: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
         root.appendChild(hero);
 
+        var budCard = h('div', 'card row');
+        var budMain = h('div', 'item-main');
+        budMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'My budget' : 'ميزانيتي'));
+        var budInput = h('input', 'input');
+        budInput.type = 'number';
+        budInput.placeholder = lang() === 'en' ? 'Write any amount' : 'اكتب أي مبلغ';
+        budInput.value = S.budget ? String(S.budget) : '';
+        budMain.appendChild(budInput);
+        budCard.appendChild(budMain);
+        var budSave = h('button', 'btn btn-soft btn-sm', t('save'));
+        budSave.type = 'button';
+        budSave.addEventListener('click', function () {
+            S.budget = Number(budInput.value) || 0;
+            save();
+            toast(t('saved'));
+            render();
+        });
+        budCard.appendChild(budSave);
+        root.appendChild(budCard);
+
         var actions = h('div', 'row row-wrap');
-        actions.style.margin = '14px 0 6px';
+        actions.style.margin = '18px 0 8px';
         var add = h('button', 'btn');
         add.type = 'button';
         add.appendChild(svg(ICON.plus));
         add.appendChild(h('span', '', t('addItem')));
         add.addEventListener('click', function () { openItem(null); });
         actions.appendChild(add);
-        var docBtn = h('button', 'btn btn-ghost');
-        docBtn.type = 'button';
-        docBtn.textContent = t('docTitle');
-        docBtn.addEventListener('click', function () { go('#/doc'); });
-        actions.appendChild(docBtn);
+        var showList = h('button', 'btn btn-soft');
+        showList.type = 'button';
+        showList.textContent = lang() === 'en' ? 'Show the list' : 'اعرض القايمة';
+        showList.addEventListener('click', function () { go('#/list'); });
+        actions.appendChild(showList);
         root.appendChild(actions);
 
-        var chips = h('div', 'chips');
-        var allChip = h('button', 'chip' + (activeCat === 'all' ? ' is-on' : ''), t('all'));
-        allChip.type = 'button';
-        allChip.addEventListener('click', function () { activeCat = 'all'; render(); });
-        chips.appendChild(allChip);
-        CATS.forEach(function (c) {
-            var chip = h('button', 'chip' + (activeCat === c.id ? ' is-on' : ''), c[lang()]);
-            chip.type = 'button';
-            chip.addEventListener('click', function () { activeCat = c.id; render(); });
-            chips.appendChild(chip);
-        });
-        root.appendChild(chips);
-
-        var shown = S.items.filter(function (it) { return activeCat === 'all' || it.cat === activeCat; });
-        if (!shown.length) {
-            var empty = h('div', 'empty');
-            empty.appendChild(h('div', 'empty-ico', '+'));
-            empty.appendChild(h('b', '', lang() === 'en' ? 'Your list is empty' : 'قايمتك لسه فاضية'));
-            empty.appendChild(h('span', '', lang() === 'en'
-                ? 'Add the first item and Lina keeps the price, the invoice and the warranty for you.'
-                : 'ابدأ بأول بند، وLina هتحفظ لك السعر والفاتورة والضمان.'));
-            empty.style.cursor = 'pointer';
-            empty.addEventListener('click', function () { openItem(null); });
-            root.appendChild(empty);
-            return;
-        }
-        CATS.forEach(function (c) {
-            var group = shown.filter(function (it) { return it.cat === c.id; });
-            if (!group.length) return;
-            root.appendChild(h('div', 'cat-title', c[lang()]));
-            group.forEach(function (it) { root.appendChild(itemRow(it)); });
-        });
+        var hint = h('p', 'muted', lang() === 'en'
+            ? 'The list itself opens on its own screen: show it, review it, or download the PDF from there.'
+            : 'القايمة نفسها ليها شاشة لوحدها: اعرضها أو راجعها أو حمّل الـPDF من هناك.');
+        root.appendChild(hint);
     };
 
     function renderMerchantHome(root) {

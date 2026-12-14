@@ -676,3 +676,54 @@ body.has-docbar .app { padding-bottom: 200px; }
 }
 .app-foot a { color: inherit; text-decoration: none; }
 @media print { .app-foot { display: none !important; } }
+
+/* ---------- 2) كل زرار يبان زرار: ظل وحدود وحالة ضغط ---------- */
+.btn, .chip, .icon-btn, .seg button, .swatch, .install-hint-btn, .install-hint-x, .sidebar-link {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .10);
+    border: 1px solid var(--line);
+    transition: transform .08s ease, box-shadow .12s ease, background .12s ease;
+}
+.btn:active, .chip:active, .icon-btn:active, .seg button:active, .swatch:active, .sidebar-link:active {
+    transform: translateY(1px) scale(.99);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
+}
+.chip { box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
+
+/* ---------- 3) خفّة ومسافات أوسع ---------- */
+.app { padding-bottom: 28px; }
+.card { padding: 18px 18px; margin-bottom: 14px; }
+.stack > * + * { margin-top: 14px; }
+h1 { margin: 8px 0 12px; }
+.muted { line-height: 1.75; }
+.money-box b { font-size: 20px; }
+.tiny { font-size: 12px; line-height: 1.6; }
+
+/* ---------- 4) الشريط الجانبي على اليمين ---------- */
+.sidebar { position: fixed; inset: 0; z-index: 60; display: none; }
+.sidebar.is-open { display: block; }
+.sidebar-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.sidebar-panel {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: min(86%, 320px);
+    background: var(--card);
+    border-left: 1px solid var(--line);
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sidebar-title { font-size: 12px; opacity: .55; margin: 14px 0 6px; letter-spacing: .3px; }
+.sidebar-link {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+    font-weight: 600;
+    background: var(--card-2);
+}
+.sidebar-link.is-on { outline: 2px solid var(--accent, #6c7bff); }
+.menu-btn { margin-inline-start: 6px; }
