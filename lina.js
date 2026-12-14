@@ -159,7 +159,7 @@
             items: [],
             products: [],
             merchant: null,
-            settings: { theme: 'dark', lang: 'ar' }
+            settings: { lang: 'ar' }
         };
     }
 
@@ -414,9 +414,10 @@
     }
 
     function applyTheme() {
-        var th = S.settings.theme || 'dark';
+        var th = (S.settings && S.settings.theme) || '';
         if (roleOf() === 'merchant' && th !== 'light' && th !== 'merchant') th = 'merchant';
-        document.documentElement.setAttribute('data-theme', th);
+        if (th) document.documentElement.setAttribute('data-theme', th);
+        else document.documentElement.removeAttribute('data-theme');
         document.documentElement.setAttribute('lang', lang());
         document.documentElement.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
     }
@@ -701,6 +702,7 @@
                 Array.prototype.forEach.call(roleRow.children, function (c) {
                     if (c.dataset && c.dataset.role) c.className = 'role-btn' + (c.dataset.role === key ? ' is-on' : '');
                 });
+                S.settings.roleChosen = true;
                 S.settings.pendingRole = key;
                 S.settings.theme = key;
                 save();
@@ -714,6 +716,8 @@
         merchantLink.addEventListener('click', function () {
             accountType = 'merchant';
             Array.prototype.forEach.call(roleRow.children, function (c) { if (c.dataset) c.className = 'role-btn'; });
+            S.settings.roleChosen = true;
+            S.settings.pendingRole = 'merchant';
             S.settings.theme = 'merchant';
             save();
             applyTheme();
@@ -2537,6 +2541,14 @@
     }
 
     function signOut() {
+        try {
+            if (S && S.settings) {
+                S.settings.theme = '';
+                S.settings.pendingRole = '';
+                S.settings.roleChosen = false;
+                save();
+            }
+        } catch (e) { /* ignore */ }
         var s0 = getSession();
         if (s0 && s0.userId) clearCodeOk(s0.userId);
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
@@ -5094,7 +5106,8 @@
         var t = S.profile && S.profile.accountType;
         if (t === 'bride' || t === 'merchant' || t === 'groom') return t;
         var pend = S.settings && S.settings.pendingRole;
-        return pend === 'bride' ? 'bride' : 'groom';
+        if (pend === 'bride' || pend === 'groom' || pend === 'merchant') return pend;
+        return '';
     }
 
     function setRole(role) {
@@ -5355,8 +5368,22 @@
     })();
 
     if ('serviceWorker' in navigator) {
+        var swReloading = false;
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+            /* نسخة جديدة مسكت الصفحة: نعمل تحديث مرة واحدة بس عشان الصفحة تبقى على آخر بناء */
+            if (swReloading) return;
+            swReloading = true;
+            window.location.reload();
+        });
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register('./sw.js').catch(function () {});
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+                if (!reg) return;
+                reg.update().catch(function () {});
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible') reg.update().catch(function () {});
+                });
+                setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000);
+            }).catch(function () {});
         });
     }
 
