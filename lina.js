@@ -46,7 +46,7 @@
             preparing: 'بنجهّز الملف…', pdfDone: 'الملف اتنزّل ({n} صفحة)',
             total: 'الإجمالي', totalWords: 'الإجمالي كتابةً', date: 'التاريخ',
             exported: 'اتنزّل', install: 'ثبّت Lina', installed: 'التطبيق مثبّت',
-            required: 'اكتب الاسم الأول.', phoneBad: 'رقم الموبايل لازم أرقام من 8 لـ 15.',
+            required: 'اكتب اسمك الأول.', phoneBad: 'رقم الموبايل لازم أرقام من 8 لـ 15.',
             saved: 'اتحفظ', deleted: 'اتحذف', itemSaved: 'البند اتحفظ',
             journeyTitle: 'رحلتنا مبتنتهيش بالجواز',
             journeySub: 'بعد الجواز: شهر العسل، خروجات، متابعة حمل، ولادة، مستلزمات البيبي، وحضانات.',
@@ -1405,7 +1405,7 @@
                 authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
                     .then(function (data) {
                         if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد. اضغط على اللينك اللي في الرسالة، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد الضغط على اللينك.';
+                        else if (data && (data.id || data.user)) err.textContent = 'بعتلك إيميل تأكيد. دوس على اللينك اللي جواه، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد ما تدوس على اللينك.';
                         else err.textContent = arabicAuthError(data);
                     })
                     .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
@@ -1609,7 +1609,7 @@
                 try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
                 if (!data || !Array.isArray(data.items)) { toast('الملف ده مش نسخة احتياطية من لينا.'); pick.value = ''; return; }
                 var n = data.items.length;
-                if (!confirm('هيتم استبدال اللي عندك دلوقتي بالنسخة دي (' + n + ' بند). تكمل؟')) { pick.value = ''; return; }
+                if (!confirm('النسخة دي هتستبدل اللي عندك دلوقتي (' + n + ' بند). نكمّل؟')) { pick.value = ''; return; }
                 S = data;
                 if (!S.settings || typeof S.settings !== 'object') S.settings = {};
                 if (!Array.isArray(S.items)) S.items = [];
@@ -1948,7 +1948,7 @@
         } else {
             readyCard.appendChild(h('p', 'muted', lang() === 'en'
                 ? 'Every required field is filled. Print two originals with the same serial, and sign every page.'
-                : 'كل البيانات المطلوبة مكتملة. اطبع نسختين أصليتين بنفس رقم القائمة، ويُوقَّع على كل صفحة.'));
+                : 'كل البيانات المطلوبة مكتملة. اطبع نسختين أصليتين بنفس رقم القائمة، ووقّع على كل صفحة.'));
         }
         root.appendChild(readyCard);
 
@@ -2031,7 +2031,7 @@
             });
             if (bad) { err.textContent = bad; return; }
             if (!values.husband_national_id) {
-                err.textContent = lang() === 'en' ? 'National ID is required (14 digits).' : 'رقم البطاقة مطلوب (14 رقم).';
+                err.textContent = lang() === 'en' ? 'National ID is required (14 digits).' : 'اكتب رقم البطاقة (14 رقم).';
                 return;
             }
             S.profile.idNumber = values.husband_national_id;
