@@ -524,8 +524,8 @@ html[data-theme="groom"] .splash-glow { background: radial-gradient(circle, rgba
 html[data-theme="bride"] .splash-glow { background: radial-gradient(circle, rgba(255, 111, 156, .65), transparent 65%); }
 @keyframes splashGlow { from { transform: scale(.85); opacity: .4; } to { transform: scale(1.12); opacity: .7; } }
 .splash-inner { position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 28px; }
-.splash-hero { width: 90vw; max-width: 360px; min-width: 260px; height: calc(90vw * 1.3); max-height: 468px; display: flex; align-items: center; justify-content: center; border-radius: 30px; background: radial-gradient(60% 50% at 50% 48%, rgba(249, 235, 222, .20), rgba(249, 235, 222, .06) 60%, transparent 78%); animation: splashPop .7s cubic-bezier(.2, .8, .25, 1) both; }
-.splash-art { width: 100%; max-width: 360px; min-width: 260px; height: auto; aspect-ratio: 1 / 1; border-radius: 22%; box-shadow: 0 22px 50px rgba(0, 0, 0, .45); }
+.splash-hero { width: 90vw; max-width: 360px; min-width: 260px; height: 60vh; max-height: 520px; display: flex; align-items: center; justify-content: center; border-radius: 30px; background: radial-gradient(60% 50% at 50% 48%, rgba(249, 235, 222, .20), rgba(249, 235, 222, .06) 60%, transparent 78%); animation: splashPop .7s cubic-bezier(.2, .8, .25, 1) both; }
+.splash-art { width: 100%; max-width: 360px; min-width: 260px; height: 100%; object-fit: contain; border-radius: 22%; box-shadow: 0 22px 50px rgba(0, 0, 0, .45); }
 html[data-theme="bride"] .splash-art { box-shadow: 0 22px 50px rgba(214, 92, 132, .26); }
 html[data-theme="bride"] .splash-hero { background: radial-gradient(60% 50% at 50% 48%, rgba(255, 214, 228, .55), rgba(255, 236, 242, .25) 60%, transparent 78%); }
 .splash-name { font-size: 34px; font-weight: 900; letter-spacing: -1px; margin-top: 6px; animation: splashUp .6s .12s ease both; }
