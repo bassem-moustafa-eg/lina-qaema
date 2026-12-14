@@ -909,3 +909,8 @@ body.share-page .app { padding: 0 0 32px; max-width: 720px; }
 body.share-page .share-prog .progress > i { background: linear-gradient(90deg, #e889a8, #cf6d92); }
 body.share-page .share-stat b { color: var(--text); }
 .badge.danger { background: color-mix(in srgb, var(--danger) 26%, var(--card)); color: var(--text); }
+/* على الشاشات الضيقة: السطر كله بيتفتح للتعديل، فالزرار بياخد مكان الاسم */
+@media (max-width: 400px) {
+    .item > .btn-ghost.btn-sm { display: none; }
+    .item .item-main { min-width: 0; }
+}
