@@ -211,6 +211,12 @@
             base.products = parsed.products || [];
             base.merchant = parsed.merchant || null;
             base.settings = parsed.settings || base.settings;
+            /* الحاجات اللي بتتكتب وقت التشغيل: من غير السطور دي كانت بتضيع مع أول تحديث للصفحة */
+            base.deposit = parsed.deposit || null;
+            base.deedSerial = parsed.deedSerial || '';
+            base.deedReviewedSig = parsed.deedReviewedSig || '';
+            base.journey = parsed.journey || {};
+            base.budgetLines = parsed.budgetLines || [];
             return base;
         } catch (e) {
             return defaults();
@@ -598,6 +604,7 @@
             nav: [
                 ['#/', t('home')],
                 ['#/list', listLabel()],
+                ['#/budget', en ? 'The budget' : 'الميزانية'],
                 ['#/journey', en ? 'Honeymoon' : 'شهر العسل'],
                 ['#/market', en ? 'Vendors we buy from' : 'تجار نشتري منهم'],
                 ['#/log', en ? 'Warranty and invoice photos' : 'الضمان وصور الفواتير'],
@@ -1925,6 +1932,184 @@
             var bh = Math.ceil(depBar.getBoundingClientRect().height);
             if (bh) document.body.style.setProperty('--docbar-h', bh + 'px');
         })();
+    };
+
+    function budgetDefaults() {
+        var en = lang() === 'en';
+        return [
+            { name: en ? 'Venue and food' : 'القاعة والأكل', share: 30, plan: 0, paid: 0 },
+            { name: en ? 'The dress and the suit' : 'الفستان والبدلة', share: 10, plan: 0, paid: 0 },
+            { name: en ? 'The shabka' : 'الشبكة', share: 20, plan: 0, paid: 0 },
+            { name: en ? 'Home and furniture' : 'الشقة والأثاث', share: 20, plan: 0, paid: 0 },
+            { name: en ? 'Photography' : 'التصوير', share: 5, plan: 0, paid: 0 },
+            { name: en ? 'DJ and zafla' : 'الدي جي والزفة', share: 4, plan: 0, paid: 0 },
+            { name: en ? 'Hair and make-up' : 'الكوافير والميك أب', share: 3, plan: 0, paid: 0 },
+            { name: en ? 'Papers and the maʾzoon' : 'الورق والمنقولات والمأذون', share: 2, plan: 0, paid: 0 },
+            { name: en ? 'Transport' : 'النقل والانتقالات', share: 2, plan: 0, paid: 0 },
+            { name: en ? 'Other' : 'منوعات', share: 4, plan: 0, paid: 0 }
+        ];
+    }
+
+    routes['budget'] = function (root) {
+        var en = lang() === 'en';
+        root.appendChild(h('h1', '', en ? 'The budget' : 'الميزانية'));
+        root.appendChild(h('p', 'muted', en
+            ? 'Split the wedding budget by line, and see for each line what you planned and what you actually paid.'
+            : 'قسّم ميزانية الفرح على البنود، وشوف كل بند مخطط له كام ودفعت فيه كام فعلاً.'));
+        if (!Array.isArray(S.budgetLines) || !S.budgetLines.length) {
+            S.budgetLines = budgetDefaults();
+            save();
+        }
+        var blines = S.budgetLines;
+
+        function sumOf(key) {
+            return blines.reduce(function (a, l) { return a + (Number(l[key]) || 0); }, 0);
+        }
+
+        var fullBudget = Number(S.budget) || 0;
+        var planned = sumOf('plan');
+        var spent = sumOf('paid');
+
+        var top = h('div', 'card stack');
+        var budInput = textInput(en ? 'Full budget' : 'الميزانية الكاملة', 'number', '0');
+        budInput.input.value = fullBudget ? String(fullBudget) : '';
+        budInput.input.addEventListener('change', function () {
+            S.budget = Number(budInput.input.value) || 0;
+            save();
+            render();
+        });
+        top.appendChild(budInput.wrap);
+
+        var nums = h('div', 'row');
+        [
+            [en ? 'Planned' : 'المخطط', planned],
+            [en ? 'Paid' : 'دفعت', spent],
+            [en ? 'Left' : 'الفاضل', fullBudget - planned]
+        ].forEach(function (pair) {
+            var box = h('div', 'money-box');
+            box.style.flex = '1 1 0';
+            box.appendChild(h('span', '', pair[0]));
+            var bb = h('b', '', money(pair[1]) + ' ' + cur());
+            bb.setAttribute('dir', 'auto');
+            if (pair[1] < 0) bb.style.color = '#c0305f';
+            box.appendChild(bb);
+            nums.appendChild(box);
+        });
+        top.appendChild(nums);
+
+        var prog = h('div', 'progress');
+        var pfill = h('i');
+        pfill.style.width = Math.min(100, fullBudget > 0 ? Math.round(planned / fullBudget * 100) : 0) + '%';
+        prog.appendChild(pfill);
+        top.appendChild(prog);
+        top.appendChild(h('div', 'tiny', planned > fullBudget
+            ? (en ? 'Your lines are ' + money(planned - fullBudget) + ' ' + cur() + ' over the budget.' : 'خططت أكتر من ميزانيتك بـ ' + money(planned - fullBudget) + ' ' + cur() + '.')
+            : (en ? money(fullBudget - planned) + ' ' + cur() + ' still not assigned to any line.' : 'فاضل ' + money(fullBudget - planned) + ' ' + cur() + ' مش موزّعين على أي بند.')));
+
+        if (fullBudget > 0) {
+            var autoBtn = h('button', 'btn btn-ghost btn-sm', en ? 'Fill the lines for me' : 'وزّعها عليّ');
+            autoBtn.type = 'button';
+            autoBtn.addEventListener('click', function () {
+                var shares = blines.reduce(function (a, l) { return a + (Number(l.share) || 0); }, 0) || 1;
+                blines.forEach(function (l) {
+                    l.plan = Math.round(fullBudget * (Number(l.share) || 0) / shares / 100) * 100;
+                });
+                save();
+                render();
+                toast(en ? 'Filled from your budget. Edit whatever you like.' : 'اتوزّعت على الميزانية. عدّل اللي تحبه.');
+            });
+            top.appendChild(autoBtn);
+            top.appendChild(h('div', 'tiny', en
+                ? 'The split is a starting guess from what weddings usually cost, and you can change any number.'
+                : 'التقسيم ده تقدير مبدئي على حسب اللي الفرح بيتكلفه عادةً، وتقدر تغيّر أي رقم.'));
+        }
+        root.appendChild(top);
+
+        var listCard = h('div', 'card stack');
+        listCard.appendChild(h('h2', '', en ? 'The lines' : 'البنود'));
+        blines.forEach(function (line, idx) {
+            var blk = h('div', 'stack');
+            blk.style.gap = '8px';
+            var nameIn = textInput(en ? 'Line' : 'البند', 'text', '');
+            nameIn.input.value = line.name || '';
+            nameIn.input.addEventListener('change', function () {
+                line.name = nameIn.input.value.trim();
+                save();
+                render();
+            });
+            blk.appendChild(nameIn.wrap);
+
+            var rowB = h('div', 'row');
+            var planIn = textInput(en ? 'Planned' : 'مخطط', 'number', '0');
+            planIn.wrap.style.flex = '1 1 0';
+            planIn.wrap.style.minWidth = '0';
+            planIn.input.value = Number(line.plan) ? String(line.plan) : '';
+            planIn.input.addEventListener('change', function () {
+                line.plan = Number(planIn.input.value) || 0;
+                save();
+                render();
+            });
+            rowB.appendChild(planIn.wrap);
+            var paidIn = textInput(en ? 'Paid' : 'دفعت', 'number', '0');
+            paidIn.wrap.style.flex = '1 1 0';
+            paidIn.wrap.style.minWidth = '0';
+            paidIn.input.value = Number(line.paid) ? String(line.paid) : '';
+            paidIn.input.addEventListener('change', function () {
+                line.paid = Number(paidIn.input.value) || 0;
+                save();
+                render();
+            });
+            rowB.appendChild(paidIn.wrap);
+            blk.appendChild(rowB);
+
+            var lp = Number(line.plan) || 0, lpd = Number(line.paid) || 0;
+            if (lp > 0) {
+                var lprog = h('div', 'progress');
+                var lfill = h('i');
+                lfill.style.width = Math.min(100, Math.round(lpd / lp * 100)) + '%';
+                lprog.appendChild(lfill);
+                blk.appendChild(lprog);
+                blk.appendChild(h('div', 'tiny', lpd > lp
+                    ? (en ? 'Over the line by ' + money(lpd - lp) + ' ' + cur() : 'زودت عن مخطط البند بـ ' + money(lpd - lp) + ' ' + cur())
+                    : (en ? money(lp - lpd) + ' ' + cur() + ' still to pay on this line' : 'فاضل ' + money(lp - lpd) + ' ' + cur() + ' في البند ده')));
+            }
+
+            var delBtn = h('button', 'btn btn-ghost btn-sm', en ? 'Delete this line' : 'امسح البند');
+            delBtn.type = 'button';
+            delBtn.addEventListener('click', function () {
+                S.budgetLines.splice(idx, 1);
+                save();
+                render();
+            });
+            blk.appendChild(delBtn);
+            listCard.appendChild(blk);
+        });
+
+        var addLine = h('button', 'btn btn-soft btn-sm', en ? '+ New line' : '+ بند جديد');
+        addLine.type = 'button';
+        addLine.addEventListener('click', function () {
+            S.budgetLines.push({ name: en ? 'New line' : 'بند جديد', share: 0, plan: 0, paid: 0 });
+            save();
+            render();
+        });
+        listCard.appendChild(addLine);
+        root.appendChild(listCard);
+
+        var tot = totals();
+        var cross = h('div', 'card stack');
+        cross.appendChild(h('h2', '', en ? 'Cross-check with the list' : 'مطابقة مع القايمة'));
+        [['total', en ? 'List total' : 'إجمالي القايمة'], ['paid', en ? 'Paid on the list' : 'اللي اتدفع في القايمة']].forEach(function (pair) {
+            var kv = h('div', 'kv');
+            kv.appendChild(h('span', '', pair[1]));
+            var b = h('b', '', money(tot[pair[0]]) + ' ' + cur());
+            b.setAttribute('dir', 'auto');
+            kv.appendChild(b);
+            cross.appendChild(kv);
+        });
+        cross.appendChild(h('p', 'muted', en
+            ? 'The lines above are their own numbers. These two come from your list, so you can see the gap.'
+            : 'البنود اللي فوق أرقامها لوحدها. السطرين دول من القايمة نفسها عشان تشوف الفرق بينهم.'));
+        root.appendChild(cross);
     };
 
     routes['partner'] = function (root) {
