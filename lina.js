@@ -219,6 +219,7 @@
 
     function save() {
         try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) { toast('مش قادر أحفظ'); }
+        if (typeof scheduleShareSync === 'function') scheduleShareSync();
     }
 
     /* ---------------- invoice files: IndexedDB, not localStorage ---------------- */
@@ -822,10 +823,16 @@
         head.appendChild(pdfBtn);
         root.appendChild(head);
 
+        var miniRow = h('div', 'row row-wrap');
         var depBtn = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Deposit record' : 'سجل العربون');
         depBtn.type = 'button';
         depBtn.addEventListener('click', function () { go('#/deposit'); });
-        root.appendChild(depBtn);
+        miniRow.appendChild(depBtn);
+        var shareBtn = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Send the list (view only)' : 'ابعت القايمة (قراءة بس)');
+        shareBtn.type = 'button';
+        shareBtn.addEventListener('click', function () { go('#/share'); });
+        miniRow.appendChild(shareBtn);
+        root.appendChild(miniRow);
 
         /* كام بند خلص من القايمة */
         var doneCount = S.items.filter(function (it) { return it.done; }).length;
@@ -2143,6 +2150,197 @@
         });
     }
 
+    /* ---------------- لينك المشاركة (قراءة فقط) ---------------- */
+
+    function shareToken() {
+        try { return (S.settings && S.settings.shareToken) || ''; } catch (e) { return ''; }
+    }
+
+    function shareLink(tok) {
+        return location.origin + location.pathname + '?s=' + encodeURIComponent(tok);
+    }
+
+    /* اللي بيترفع على السيرفر: القايمة بس. مفيش فواتير ولا أرقام ولا صور بطايق. */
+    function sharePayload() {
+        var tot = totals();
+        var p = S.profile || {};
+        return {
+            v: 1,
+            lang: lang(),
+            name: p.name || '',
+            role: roleOf(),
+            budget: Number(S.budget) || 0,
+            total: tot.total,
+            paid: tot.paid,
+            left: tot.left,
+            updated: new Date().toISOString(),
+            cats: CATS.map(function (c) { return { id: c.id, ar: c.ar, en: c.en }; }),
+            items: (S.items || []).map(function (it) {
+                return {
+                    n: it.name || '',
+                    c: it.cat || 'other',
+                    q: Number(it.qty) || 1,
+                    p: Number(it.price) || 0,
+                    d: !!it.done
+                };
+            })
+        };
+    }
+
+    var shareTimer = null, shareBusy = false;
+
+    function pushShare() {
+        var headers = authHeaders();
+        if (!headers) return Promise.reject(new Error('no-account'));
+        var payload = sharePayload();
+        var who = (S.profile && S.profile.name) || '';
+        var title = who
+            ? who + ' — ' + (lang() === 'en' ? 'wedding list' : 'قايمة الجهاز')
+            : (lang() === 'en' ? 'Wedding list' : 'قايمة الجهاز');
+        return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_share_push', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ p_title: title, p_payload: payload })
+        }).then(function (r) {
+            return r.text().then(function (txt) {
+                if (!r.ok) throw new Error(txt || ('http ' + r.status));
+                var tok = null;
+                try { tok = JSON.parse(txt); } catch (e) { tok = txt; }
+                if (typeof tok !== 'string' || !tok) throw new Error('bad-token');
+                tok = tok.replace(/"/g, '').trim();
+                S.settings.shareToken = tok;
+                try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) { /* ignore */ }
+                return tok;
+            });
+        });
+    }
+
+    /* أي تعديل في القايمة بيحدّث اللينك لوحده، بعد شوية ومن غير زحمة */
+    function scheduleShareSync() {
+        if (shareBusy || shareTimer) return;
+        if (!shareToken() || !getSession()) return;
+        shareTimer = setTimeout(function () {
+            shareTimer = null;
+            if (!shareToken() || !getSession()) return;
+            shareBusy = true;
+            pushShare().catch(function () {}).then(function () { shareBusy = false; });
+        }, 5000);
+    }
+
+    /* الصفحة اللي بتفتح للي معاه اللينك: قراءة بس، من غير أي تعديل */
+    function renderSharedPage(token) {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.body.classList.add('share-page');
+        var app = document.getElementById('app');
+        if (!app) return;
+        app.innerHTML = '';
+        var wrap = h('div', 'share-wrap');
+        var head = h('div', 'share-head');
+        var logo = h('img', 'share-logo');
+        logo.src = './icons/icon-192.png';
+        logo.alt = 'Lina';
+        head.appendChild(logo);
+        var hb = h('div');
+        hb.appendChild(h('div', 'share-brand', 'Lina'));
+        hb.appendChild(h('div', 'share-brand-sub', 'قايمة تجهيز الجواز'));
+        head.appendChild(hb);
+        head.appendChild(h('div', 'spacer'));
+        var badge = h('span', 'share-ro', 'قراءة فقط');
+        head.appendChild(badge);
+        wrap.appendChild(head);
+        var body = h('div', 'share-body');
+        body.appendChild(h('div', 'share-loading', 'بنجهّب القايمة…'));
+        wrap.appendChild(body);
+        app.appendChild(wrap);
+
+        fetch(SUPABASE_URL + '/rest/v1/rpc/lina_share_read', {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_token: token })
+        }).then(function (r) { return r.json(); }).then(function (rows) {
+            var row = rows && rows[0] ? rows[0] : null;
+            if (!row || !row.payload) { fail(); return; }
+            paint(row.payload, row.updated_at);
+        }).catch(fail);
+
+        function fail() {
+            body.innerHTML = '';
+            body.appendChild(h('div', 'share-err', 'اللينك ده مش شغال، أو صاحبه قفله.'));
+        }
+
+        function paint(data, updatedAt) {
+            var L = data.lang === 'en' ? 'en' : 'ar';
+            var T = function (ar, en2) { return L === 'en' ? en2 : ar; };
+            document.documentElement.setAttribute('lang', L);
+            document.documentElement.setAttribute('dir', L === 'ar' ? 'rtl' : 'ltr');
+            badge.textContent = T('قراءة فقط', 'View only');
+            var sub = head.querySelector('.share-brand-sub');
+            if (sub) sub.textContent = T('قايمة تجهيز الجواز', 'Wedding prep list');
+            body.innerHTML = '';
+
+            var items = data.items || [];
+            var done = items.filter(function (i) { return i.d; }).length;
+            var mny = function (n) { return (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); };
+            var cur = L === 'en' ? 'EGP' : 'ج.م';
+
+            body.appendChild(h('div', 'share-title', data.name
+                ? (T('قايمة جهاز ', 'Wedding list: ') + data.name)
+                : T('قايمة الجهاز', 'Wedding list')));
+
+            var when = new Date(updatedAt || data.updated || Date.now());
+            var loc = L === 'en' ? 'en-GB' : 'ar-EG';
+            body.appendChild(h('div', 'share-meta', T('آخر تحديث: ', 'Updated: ')
+                + when.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' })
+                + ' · ' + when.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })));
+
+            var stats = h('div', 'share-stats');
+            [[mny(data.total) + ' ' + cur, T('إجمالي القايمة', 'List total')],
+             [mny(data.paid) + ' ' + cur, T('اتدفع', 'Paid')],
+             [mny(data.left) + ' ' + cur, T('فاضل من الميزانية', 'Left in budget')]].forEach(function (s2) {
+                var box = h('div', 'share-stat');
+                box.appendChild(h('b', '', s2[0]));
+                box.appendChild(h('span', '', s2[1]));
+                stats.appendChild(box);
+            });
+            body.appendChild(stats);
+
+            var prog = h('div', 'share-prog');
+            var pr = h('div', 'row');
+            pr.appendChild(h('b', '', T('خلص ' + done + ' من ' + items.length, done + ' of ' + items.length + ' ready')));
+            pr.appendChild(h('div', 'spacer'));
+            pr.appendChild(h('span', 'tiny', T('ناقص ' + (items.length - done), (items.length - done) + ' left')));
+            prog.appendChild(pr);
+            var bar = h('div', 'progress');
+            var fill = h('i');
+            fill.style.width = (items.length ? Math.round(done / items.length * 100) : 0) + '%';
+            bar.appendChild(fill);
+            prog.appendChild(bar);
+            body.appendChild(prog);
+
+            (data.cats || []).forEach(function (c) {
+                var g = items.filter(function (i) { return i.c === c.id; });
+                if (!g.length) return;
+                body.appendChild(h('div', 'share-sec', L === 'en' ? c.en : c.ar));
+                g.forEach(function (it) {
+                    var row = h('div', 'share-row' + (it.d ? ' is-done' : ''));
+                    row.appendChild(h('span', 'nm', it.n));
+                    var q = Number(it.q) || 1;
+                    var line = (Number(it.p) || 0) * q;
+                    row.appendChild(h('span', 'pr', (q > 1 ? '×' + q : '') + (line ? (q > 1 ? ' · ' : '') + mny(line) + ' ' + cur : '')));
+                    if (it.d) row.appendChild(h('span', 'ok', T('جاهز', 'Ready')));
+                    body.appendChild(row);
+                });
+            });
+
+            body.appendChild(h('div', 'share-foot', T(
+                'اللينك ده للقراءة بس. اللي بيفتحه بيشوف القايمة وما يقدرش يعدّل فيها.',
+                'This link is view-only. Whoever opens it can read the list and cannot change it.')));
+            body.appendChild(h('div', 'share-foot', T(
+                'تصميم وتطوير: BSVI Technology', 'Design and development: BSVI Technology')));
+            window.scrollTo(0, 0);
+        }
+    }
+
     /* ---------------- doc (منقولات) ---------------- */
 
     function idPhotoField(labelText, key, p) {
@@ -2233,6 +2431,159 @@
         var p = function (n) { return (n < 10 ? '0' : '') + n; };
         return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
     }
+
+    routes['share'] = function (root) {
+        var en = lang() === 'en';
+        root.appendChild(h('h1', '', en ? 'Share the list' : 'شارك القايمة'));
+
+        var intro = h('div', 'card stack');
+        intro.appendChild(h('p', 'muted', en
+            ? 'One link shows your list to whoever you send it to. They read it only: no editing, and no invoices, phone numbers or ID photos.'
+            : 'لينك واحد بيوري قايمتك للي انت بعتهوله. بيقراها بس: مفيش تعديل، ومفيش فواتير ولا أرقام ولا صور بطايق.'));
+        root.appendChild(intro);
+
+        if (!getSession()) {
+            var need = h('div', 'card stack');
+            need.appendChild(h('b', '', en ? 'This needs an account' : 'ده محتاج حساب'));
+            need.appendChild(h('p', 'muted', en
+                ? 'The link lives on your account, so it keeps working when you close the app or change your phone.'
+                : 'اللينك مربوط بحسابك، عشان يفضل شغال لو قفلت التطبيق أو غيّرت الموبايل.'));
+            var goAcc = h('button', 'btn btn-sm', en ? 'Go to my account' : 'روح لحسابي');
+            goAcc.type = 'button';
+            goAcc.addEventListener('click', function () { go('#/settings'); });
+            need.appendChild(goAcc);
+            root.appendChild(need);
+            return;
+        }
+
+        var card = h('div', 'card stack');
+        var state = h('div', 'tiny', en ? 'No link yet.' : 'لسه مفيش لينك.');
+        card.appendChild(state);
+
+        var linkBox = h('div', 'stack');
+        linkBox.style.display = 'none';
+        card.appendChild(linkBox);
+
+        var input = h('input', 'input');
+        input.type = 'text';
+        input.readOnly = true;
+        input.dir = 'ltr';
+        input.style.fontSize = '12.5px';
+        linkBox.appendChild(input);
+
+        var rowA = h('div', 'row row-wrap');
+        var copyBtn = h('button', 'btn btn-sm', en ? 'Copy link' : 'انسخ اللينك');
+        copyBtn.type = 'button';
+        var waBtn = h('button', 'btn btn-soft btn-sm', en ? 'Send on WhatsApp' : 'ابعت على واتساب');
+        waBtn.type = 'button';
+        rowA.appendChild(copyBtn);
+        rowA.appendChild(waBtn);
+        linkBox.appendChild(rowA);
+
+        var rowB = h('div', 'row row-wrap');
+        var refreshBtn = h('button', 'btn btn-ghost btn-sm', en ? 'Update the data' : 'حدّث البيانات');
+        refreshBtn.type = 'button';
+        var revokeBtn = h('button', 'btn btn-ghost btn-sm', en ? 'Turn the link off' : 'الغي اللينك');
+        revokeBtn.type = 'button';
+        rowB.appendChild(refreshBtn);
+        rowB.appendChild(revokeBtn);
+        linkBox.appendChild(rowB);
+
+        linkBox.appendChild(h('div', 'tiny', en
+            ? 'Anyone with this link can open the list, so only send it to people you trust.'
+            : 'أي حد معاه اللينك بيفتح القايمة، فابعته لناس بتثق فيهم بس.'));
+
+        var meta = h('div', 'tiny', '');
+        linkBox.appendChild(meta);
+
+        var makeBtn = h('button', 'btn btn-wide', en ? 'Make a share link' : 'اعمل لينك مشاركة');
+        makeBtn.type = 'button';
+        card.appendChild(makeBtn);
+        root.appendChild(card);
+
+        function showLink(tok) {
+            input.value = shareLink(tok);
+            linkBox.style.display = '';
+            makeBtn.style.display = 'none';
+            state.style.display = 'none';
+        }
+
+        copyBtn.addEventListener('click', function () {
+            var done = function () { toast(en ? 'Link copied' : 'اللينك اتنسخ'); };
+            var manual = function () { toast(en ? 'Copy it by hand' : 'انسخه بإيدك'); };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value).then(done).catch(function () {
+                    input.select();
+                    try { document.execCommand('copy'); done(); } catch (e) { manual(); }
+                });
+            } else {
+                input.select();
+                try { document.execCommand('copy'); done(); } catch (e) { manual(); }
+            }
+        });
+
+        waBtn.addEventListener('click', function () {
+            var msg = en ? 'Our wedding list: ' : 'دي قايمة الجهاز: ';
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg + input.value), '_blank');
+        });
+
+        refreshBtn.addEventListener('click', function () {
+            refreshBtn.disabled = true;
+            pushShare().then(function (tok) {
+                showLink(tok);
+                meta.textContent = en ? 'Updated just now' : 'اتحدّث دلوقتي';
+                toast(en ? 'Link updated' : 'اللينك اتحدّث');
+            }).catch(function () {
+                toast(en ? 'Could not update. Check your connection.' : 'معرفناش نحدّث. بص على النت.');
+            }).then(function () { refreshBtn.disabled = false; });
+        });
+
+        revokeBtn.addEventListener('click', function () {
+            if (!confirm(en
+                ? 'Turn the link off? Anyone you sent it to will not be able to open it.'
+                : 'تقفل اللينك؟ اللي بعتّهوله مش هيقدر يفتحه.')) return;
+            var headers = authHeaders();
+            if (!headers) return;
+            fetch(SUPABASE_URL + '/rest/v1/rpc/lina_share_revoke', {
+                method: 'POST',
+                headers: headers,
+                body: JSON.stringify({ p_token: shareToken() })
+            }).then(function (r) {
+                if (!r.ok) throw new Error('bad');
+                S.settings.shareToken = '';
+                save();
+                input.value = '';
+                linkBox.style.display = 'none';
+                makeBtn.style.display = '';
+                state.style.display = '';
+                state.textContent = en ? 'The link is off.' : 'اللينك اتقفل.';
+                toast(en ? 'The link is off' : 'اللينك اتقفل');
+            }).catch(function () {
+                toast(en ? 'Could not turn it off' : 'معرفناش نقفله');
+            });
+        });
+
+        makeBtn.addEventListener('click', function () {
+            makeBtn.disabled = true;
+            state.textContent = en ? 'Working…' : 'بنجهّز…';
+            pushShare().then(function (tok) {
+                showLink(tok);
+                toast(en ? 'Link ready' : 'اللينك جاهز');
+            }).catch(function () {
+                state.textContent = en ? 'Something went wrong. Try again.' : 'حصلت مشكلة. جرّب تاني.';
+                toast(en ? 'Could not make the link' : 'معرفناش نعمل اللينك');
+            }).then(function () { makeBtn.disabled = false; });
+        });
+
+        var existing = shareToken();
+        if (existing) {
+            showLink(existing);
+            pushShare().then(function (tok) {
+                showLink(tok);
+                meta.textContent = en ? 'Updated just now' : 'اتحدّث دلوقتي';
+            }).catch(function () {});
+        }
+    };
 
     routes['doc'] = function (root) {
         var data = deedData();
@@ -4273,8 +4624,14 @@
 
     /* ---------------- boot ---------------- */
 
-    applyTheme();
-    render();
+    var SHARE_PARAM = '';
+    try { SHARE_PARAM = (new URLSearchParams(location.search).get('s') || '').trim(); } catch (e) { SHARE_PARAM = ''; }
+    if (SHARE_PARAM) {
+        renderSharedPage(SHARE_PARAM);
+    } else {
+        applyTheme();
+        render();
+    }
 
     (function bootSplash() {
         var splash = document.getElementById('splash');
