@@ -5529,6 +5529,8 @@
         field: field, textInput: textInput, go: go, render: render, routes: routes, totals: totals,
         uid: uid, isRTL: isRTL, SUPABASE_URL: SUPABASE_URL, SUPABASE_KEY: SUPABASE_KEY,
         ADMIN_EMAIL: ADMIN_EMAIL, TOKEN_KEY: TOKEN_KEY, load: load,
-        roleOf: roleOf, setRole: setRole, showRoleGate: showRoleGate
+        roleOf: roleOf, setRole: setRole, showRoleGate: showRoleGate,
+        invPut: invPut, invGet: invGet, invUpload: invUpload, invSignedUrl: invSignedUrl,
+        pushInvoices: pushInvoices, paintInvoice: paintInvoice
     };
 })();
