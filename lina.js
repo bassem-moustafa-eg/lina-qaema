@@ -2002,9 +2002,17 @@
         pfill.style.width = Math.min(100, fullBudget > 0 ? Math.round(planned / fullBudget * 100) : 0) + '%';
         prog.appendChild(pfill);
         top.appendChild(prog);
-        top.appendChild(h('div', 'tiny', planned > fullBudget
-            ? (en ? 'Your lines are ' + money(planned - fullBudget) + ' ' + cur() + ' over the budget.' : 'خططت أكتر من ميزانيتك بـ ' + money(planned - fullBudget) + ' ' + cur() + '.')
-            : (en ? money(fullBudget - planned) + ' ' + cur() + ' still not assigned to any line.' : 'فاضل ' + money(fullBudget - planned) + ' ' + cur() + ' مش موزّعين على أي بند.')));
+        var gapMsg;
+        if (planned > fullBudget) {
+            gapMsg = en ? 'Your lines are ' + money(planned - fullBudget) + ' ' + cur() + ' over the budget.'
+                : 'خططت أكتر من ميزانيتك بـ ' + money(planned - fullBudget) + ' ' + cur() + '.';
+        } else if (planned === fullBudget && fullBudget > 0) {
+            gapMsg = en ? 'Every pound of the budget is on a line.' : 'كل ميزانيتك موزّعة على البنود.';
+        } else {
+            gapMsg = en ? money(fullBudget - planned) + ' ' + cur() + ' still not assigned to any line.'
+                : 'فاضل ' + money(fullBudget - planned) + ' ' + cur() + ' مش موزّعين على أي بند.';
+        }
+        top.appendChild(h('div', 'tiny', gapMsg));
 
         if (fullBudget > 0) {
             var autoBtn = h('button', 'btn btn-ghost btn-sm', en ? 'Fill the lines for me' : 'وزّعها عليّ');
