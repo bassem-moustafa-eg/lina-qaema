@@ -3121,12 +3121,15 @@
             var rowC = h('div', 'kv');
             rowC.style.alignItems = 'center';
             rowC.style.padding = '9px 0';
-            var left = h('div', 'stack');
+            var left = h('div');
+            left.style.display = 'flex';
+            left.style.flexDirection = 'column';
             left.style.gap = '1px';
             var mark = h('b', '', c.ok ? '\u2713' : '\u2717');
             mark.style.color = c.ok ? '#2e8b57' : '#c0305f';
             mark.style.marginInlineEnd = '6px';
             var lab = h('span', '', '');
+            lab.style.lineHeight = '1.35';
             lab.appendChild(mark);
             lab.appendChild(document.createTextNode(c.label));
             left.appendChild(lab);
