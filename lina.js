@@ -338,6 +338,14 @@
         card.appendChild(p);
     }
 
+    function itemsCount(n) {
+        n = Number(n) || 0;
+        if (lang() === 'en') return n + (n === 1 ? ' item' : ' items');
+        if (n === 1) return 'بند واحد';
+        if (n === 2) return 'بندين';
+        if (n >= 3 && n <= 10) return n + ' بنود';
+        return n + ' بند';
+    }
     function money(n) {
         var v = Number(n) || 0;
         return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -817,7 +825,7 @@
         root.appendChild(h('h1', '', listLabel()));
         var head = h('div', 'card row');
         var headMain = h('div', 'item-main');
-        headMain.appendChild(h('div', 'item-name', money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
+        headMain.appendChild(h('div', 'item-name', money(tot.total) + ' ' + cur() + ' · ' + itemsCount(S.items.length)));
         headMain.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Left in budget: ' : 'فاضل من الميزانية: ') + money(tot.left) + ' ' + cur()));
         head.appendChild(headMain);
         var pdfBtn = h('button', 'btn btn-sm', lang() === 'en' ? 'Download PDF' : 'حمّل PDF');
@@ -1033,7 +1041,7 @@
         fill.style.width = Math.min(100, tot.budget > 0 ? Math.round(tot.paid / tot.budget * 100) : 0) + '%';
         bar.appendChild(fill);
         hero.appendChild(bar);
-        hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'List total: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
+        hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'List total: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + itemsCount(S.items.length)));
         root.appendChild(hero);
 
         /* عدّاد الجواز: عدد الأيام لتاريخ الجواز، ولو مفيش تاريخ بنطلبه هنا */
@@ -1122,7 +1130,7 @@
                 var b = byWho[nm];
                 var r = h('div', 'row');
                 r.appendChild(h('span', '', nm));
-                r.appendChild(h('span', 'tiny', b.n + (lang() === 'en' ? ' items' : ' بند')));
+                r.appendChild(h('span', 'tiny', itemsCount(b.n)));
                 r.appendChild(h('div', 'spacer'));
                 var cell = h('span', 'tiny');
                 cell.appendChild(h('b', '', (lang() === 'en' ? 'paid ' : 'دفع ') + money(b.paid) + ' ' + cur()));
@@ -1145,7 +1153,7 @@
             var planCard = h('div', 'card stack');
             planCard.appendChild(h('h2', '', lang() === 'en' ? 'This month plan' : 'خطة الشهر'));
             planCard.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Still missing: ' : 'فاضل ')
-                + leftItems.length + (lang() === 'en' ? ' items' : ' بند') + ' · ' + money(leftSum) + ' ' + cur()));
+                + itemsCount(leftItems.length) + ' · ' + money(leftSum) + ' ' + cur()));
             if (daysLeft !== null && daysLeft > 0) {
                 var monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
                 var perMonth = Math.round(leftSum / monthsLeft);
