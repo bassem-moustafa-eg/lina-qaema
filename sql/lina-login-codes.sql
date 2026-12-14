@@ -70,7 +70,7 @@ begin
          || '<p style="margin:0 0 12px">اكتب الكود ده في التطبيق عشان تدخل:</p>'
          || '<div style="font-size:32px;font-weight:800;letter-spacing:8px;background:#fdf1f5;border:1px solid #f3c9d7;border-radius:14px;padding:16px 22px;display:inline-block">' || new.code || '</div>'
          || '<p style="margin:14px 0 0">الكود صالح 15 دقيقة، وبيتستخدم مرة واحدة بس.</p>'
-         || '<p style="margin:14px 0 0;color:#777;font-size:12px">لو مطلبتش الكود ده، متكتبهوش لحد، وخلّي بالك إن حد عنده إيميلك وباسوردك.</p>'
+         || '<p style="margin:14px 0 0;color:#777;font-size:12px">لو مش إنت اللي طلبت الكود، متكتبهوش لحد.</p>'
          || '</div>';
     payload := jsonb_build_object(
         'sender', jsonb_build_object('name', 'Lina', 'email', 'bassemmoustafa44@gmail.com'),
