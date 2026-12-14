@@ -166,6 +166,7 @@
     var S = load();
     setTimeout(function () { refreshSession(); }, 800);
     setTimeout(function () { hydrateAccountProfile(); }, 1400);
+    setTimeout(function () { if (typeof pushInvoices === 'function') pushInvoices(); }, 2600);
     setTimeout(function () { migrateInvoices(); }, 0);
 
     function bucketKey() {
@@ -274,6 +275,76 @@
         });
     }
     function newInvId() { return 'inv' + Date.now() + Math.floor(Math.random() * 1000); }
+
+    /* صور الفواتير بتروح كمان على Supabase Storage عشان تفضل مع صاحبها لو غيّر الموبايل.
+       النسخة المحلية بتفضل موجودة لحد ما الرفع يتأكد، فمفيش فاتورة بتضيع. */
+    function invBucketPath(id) {
+        var sess = getSession();
+        if (!sess || !sess.userId) return '';
+        return sess.userId + '/' + id;
+    }
+
+    function invUpload(id, rec) {
+        var sess = getSession();
+        if (!sess || !sess.token || !rec || !rec.data) return Promise.resolve(false);
+        var path = invBucketPath(id);
+        if (!path) return Promise.resolve(false);
+        return fetch(rec.data).then(function (r) { return r.blob(); }).then(function (blob) {
+            return fetch(SUPABASE_URL + '/storage/v1/object/lina-invoices/' + path, {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + sess.token,
+                    'apikey': SUPABASE_KEY,
+                    'Content-Type': rec.type || blob.type || 'application/octet-stream',
+                    'x-upsert': 'true'
+                },
+                body: blob
+            });
+        }).then(function (r) {
+            if (!r.ok) return false;
+            (S.items || []).forEach(function (item) {
+                if (item.invoice && item.invoice.id === id) item.invoice.remote = path;
+            });
+            save();
+            return true;
+        }).catch(function () { return false; });
+    }
+
+    function invSignedUrl(path) {
+        var sess = getSession();
+        if (!sess || !sess.token) return Promise.resolve('');
+        return fetch(SUPABASE_URL + '/storage/v1/object/sign/lina-invoices/' + path, {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + sess.token, 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ expiresIn: 3600 })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.signedURL) return '';
+            return SUPABASE_URL + '/storage/v1' + j.signedURL;
+        }).catch(function () { return ''; });
+    }
+
+    /* أي فاتورة محفوظة محليًا ولسه مش مرفوعة، بنرفعها في الخلفية */
+    function pushInvoices() {
+        var jobs = [];
+        (S.items || []).forEach(function (item) {
+            var inv = item && item.invoice;
+            if (!inv || !inv.id || inv.remote) return;
+            jobs.push(invGet(inv.id).then(function (rec) {
+                if (!rec || !rec.data) return false;
+                return invUpload(inv.id, rec);
+            }).catch(function () { return false; }));
+        });
+        return Promise.all(jobs);
+    }
+
+    function invRemoveRemote(inv) {
+        var sess = getSession();
+        if (!inv || !inv.remote || !sess || !sess.token) return Promise.resolve(false);
+        return fetch(SUPABASE_URL + '/storage/v1/object/lina-invoices/' + inv.remote, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + sess.token, 'apikey': SUPABASE_KEY }
+        }).catch(function () { return null; });
+    }
     /* move any invoice base64 still sitting in localStorage into IndexedDB (once) */
     function migrateInvoices() {
         var moved = 0, jobs = [];
@@ -297,7 +368,13 @@
             var thumb = h('img', 'thumb');
             box.appendChild(thumb);
             if (inv.data) thumb.src = inv.data;
-            else if (inv.id) invGet(inv.id).then(function (rec) { if (rec && rec.data) thumb.src = rec.data; }).catch(function () {});
+            else if (inv.id) invGet(inv.id).then(function (rec) {
+                if (rec && rec.data) { thumb.src = rec.data; return; }
+                /* مفيش نسخة على الجهاز؟ نجيبها من السيرفر */
+                if (inv.remote) invSignedUrl(inv.remote).then(function (u) { if (u) thumb.src = u; });
+            }).catch(function () {
+                if (inv.remote) invSignedUrl(inv.remote).then(function (u) { if (u) thumb.src = u; });
+            });
         }
         box.appendChild(h('span', 'tiny', inv.name || ''));
     }
@@ -1521,11 +1598,13 @@
                 reader.onload = function () {
                     var id = newInvId();
                     invPut(id, { name: f.name, type: f.type, data: String(reader.result) }).then(function () {
-                        if (draft.invoice && draft.invoice.id) invDel(draft.invoice.id);
+                        if (draft.invoice && draft.invoice.id) { invRemoveRemote(draft.invoice); invDel(draft.invoice.id); }
                         draft.invoice = { name: f.name, type: f.type, id: id };
                         invBtn.textContent = t('invoiceChange');
                         paintInvoice(sheet.querySelector('.lp-inv-preview'), draft.invoice);
                         toast(t('saved'));
+                        /* بنرفع نسخة على السيرفر كمان، والنسخة المحلية بتفضل زي ما هي */
+                        invUpload(id, { name: f.name, type: f.type, data: String(reader.result) });
                     }).catch(function () {
                         // لو التخزين الكبير مش متاح، نحفظ الفاتورة جوه البند نفسه بدل ما تضيع
                         draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
@@ -1543,7 +1622,13 @@
             if (draft.invoice) {
                 var rm = h('button', 'btn btn-ghost btn-sm', t('remove'));
                 rm.type = 'button';
-                rm.addEventListener('click', function () { if (draft.invoice && draft.invoice.id) invDel(draft.invoice.id); draft.invoice = null; invBtn.textContent = t('invoiceAdd'); paintInvoice(sheet.querySelector('.lp-inv-preview'), null); rm.remove(); });
+                rm.addEventListener('click', function () {
+                    if (draft.invoice) { invRemoveRemote(draft.invoice); if (draft.invoice.id) invDel(draft.invoice.id); }
+                    draft.invoice = null;
+                    invBtn.textContent = t('invoiceAdd');
+                    paintInvoice(sheet.querySelector('.lp-inv-preview'), null);
+                    rm.remove();
+                });
                 invRow.appendChild(rm);
             }
             sheet.appendChild(field(t('invoice'), invRow));
