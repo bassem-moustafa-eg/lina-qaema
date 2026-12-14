@@ -2288,7 +2288,7 @@
                 : T('قايمة الجهاز', 'Wedding list')));
 
             var when = new Date(updatedAt || data.updated || Date.now());
-            var loc = L === 'en' ? 'en-GB' : 'ar-EG';
+            var loc = L === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
             body.appendChild(h('div', 'share-meta', T('آخر تحديث: ', 'Updated: ')
                 + when.toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' })
                 + ' · ' + when.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })));
