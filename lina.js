@@ -5204,8 +5204,31 @@
         return issueCode().then(function () { render(); });
     }
 
+    /* الدخول بكود 6 أرقام من عندنا: الإرسال والتحقق عبر دالة lina-login على السيرفر
+       (الكود بيتولّد في قاعدة البيانات، الإيميل بيخرج من بريفو، والجلسة بتتصدر بمفتاح الخدمة) */
+    function loginFn(body) {
+        return fetch(SUPABASE_URL + '/functions/v1/lina-login', {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        }).then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); });
+    }
+
     function otpRequest(email) {
-        return authRequest('otp', { email: email, create_user: true });
+        return loginFn({ action: 'send', email: email }).then(function (res) {
+            if (res.status === 200 && res.body && res.body.ok) return res.body;
+            return { error: 'send-failed' };
+        });
+    }
+
+    function codeMessage(err) {
+        var en = lang() === 'en';
+        if (err === 'wrong') return en ? 'That code is not right. Check the numbers in the email.' : 'الكود مش مظبوط. راجع الأرقام اللي في الرسالة.';
+        if (err === 'expired') return en ? 'The code expired. Send a new one.' : 'الكود انتهى. ابعت كود جديد.';
+        if (err === 'used') return en ? 'This code was used already. Send a new one.' : 'الكود ده اتستخدم قبل كده. ابعت واحد جديد.';
+        if (err === 'no-code') return en ? 'Send a code first.' : 'ابعت كود الأول.';
+        if (err === 'format') return en ? 'The code is 6 digits.' : 'الكود 6 أرقام.';
+        return en ? 'Could not open it. Try again in a moment.' : 'معرفناش نفتح. جرّب تاني بعد لحظة.';
     }
 
     function renderAuthGate(app) {
@@ -5240,11 +5263,11 @@
             otpRequest(em).then(function (data) {
                 sendBtn.disabled = false;
                 sendBtn.textContent = en ? 'Send me the code' : 'ابعتلي الكود';
-                if (data && (data.access_token || data.msg === undefined || data.error === undefined)) {
-                    renderCodeGate(app, { email: em });
+                if (data && data.ok) {
+                    renderCodeGate(app, { email: em, throttled: !!data.throttled });
                     return;
                 }
-                err.textContent = arabicAuthError(data);
+                err.textContent = en ? 'Could not send the code. Try again in a moment.' : 'معرفناش نبعت الكود. جرّب تاني بعد لحظة.';
             }).catch(function () {
                 sendBtn.disabled = false;
                 sendBtn.textContent = en ? 'Send me the code' : 'ابعتلي الكود';
@@ -5303,15 +5326,16 @@
             var code = String(ci.input.value || '').replace(/\D/g, '');
             if (code.length !== 6) { err.textContent = en ? 'The code is 6 digits.' : 'الكود 6 أرقام.'; return; }
             okBtn.disabled = true;
-            authRequest('verify', { type: 'email', email: emailAddr, token: code })
-                .then(function (data) {
-                    if (data && data.access_token) {
-                        storeSession(data);
-                        markCodeOk(data.user && data.user.id ? data.user.id : '');
+            loginFn({ action: 'verify', email: emailAddr, code: code })
+                .then(function (res) {
+                    var session = res.body && res.body.session;
+                    if (res.status === 200 && session && session.access_token) {
+                        storeSession(session);
+                        markCodeOk(session.user && session.user.id ? session.user.id : '');
                         reloadState();
                         return;
                     }
-                    err.textContent = arabicAuthError(data);
+                    err.textContent = codeMessage(res.body && res.body.error);
                 })
                 .catch(function () { err.textContent = en ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر'; })
                 .then(function () { okBtn.disabled = false; });
@@ -5321,10 +5345,11 @@
             resend.disabled = true;
             status.textContent = en ? 'Sending…' : 'بنبعت…';
             otpRequest(emailAddr).then(function (data) {
-                var bad = data && (data.error || data.error_code);
-                status.textContent = bad
-                    ? arabicAuthError(data)
-                    : (en ? 'A new code is on its way.' : 'بعتنا كود جديد.');
+                status.textContent = (data && data.ok)
+                    ? (data.throttled
+                        ? (en ? 'A code went out a moment ago. Check your email.' : 'في كود اتبعت قبل لحظة. بص على إيميلك.')
+                        : (en ? 'A new code is on its way.' : 'بعتنا كود جديد.'))
+                    : (en ? 'Could not send the code.' : 'معرفناش نبعت الكود.');
             }).catch(function () {
                 status.textContent = en ? 'Could not send the code.' : 'معرفناش نبعت الكود.';
             }).then(function () { resend.disabled = false; });
