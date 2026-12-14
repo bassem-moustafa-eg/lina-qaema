@@ -307,8 +307,15 @@ p { margin: 0; line-height: 1.8; }
     box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
 }
 .item.is-done { opacity: .74; }
-.item.is-done .item-name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.item.is-done .item-name .badge { text-decoration: none; }
+/* الشطب على نص الاسم بس: كل سطر لوحده، ومن غير ما يعدّي على البادج أو السعر */
+.item.is-done .item-name { text-decoration: none; }
+.item.is-done .item-name .nm-txt {
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    opacity: .75;
+}
 .progress { height: 8px; border-radius: 999px; background: var(--card-2); overflow: hidden; }
 .progress > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 

@@ -1234,7 +1234,8 @@
         });
         row.appendChild(tick);
         var main = h('div', 'item-main');
-        var name = h('div', 'item-name', itemName(it));
+        var name = h('div', 'item-name');
+        name.appendChild(h('span', 'nm-txt', itemName(it)));
         if (it.done) name.appendChild(h('span', 'badge ok', lang() === 'en' ? 'Ready' : 'جاهز'));
         if (it.priority) name.appendChild(h('span', 'badge warn', t('priority')));
         main.appendChild(name);
