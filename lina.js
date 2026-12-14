@@ -2993,9 +2993,15 @@
                 pickedItems.near.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
             }
             if (!pickedItems.same.length && !pickedItems.near.length && cityOn && myCity) {
-                var empty = h('p', 'muted', lang() === 'en'
-                    ? 'Nothing in ' + myCity + ' yet, closest to you is ' + nearLabel() + '.'
-                    : 'لسه مفيش في ' + myCity + '، أقرب ليك في ' + nearLabel() + '.');
+                var emptyTxt = lang() === 'en'
+                    ? ('Nothing in ' + myCity + ' yet.')
+                    : ('لسه مفيش في ' + myCity + ' لسه.');
+                if (nearNames.length) {
+                    emptyTxt = lang() === 'en'
+                        ? ('Nothing in ' + myCity + ' yet, closest to you is ' + nearLabel() + '.')
+                        : ('لسه مفيش في ' + myCity + '، أقرب ليك في ' + nearLabel() + '.');
+                }
+                var empty = h('p', 'muted', emptyTxt);
                 list.appendChild(empty);
             }
         }
@@ -3186,7 +3192,11 @@
         root.appendChild(chips);
         root.appendChild(list);
 
-        if (isMerchant && subTab !== 'all') {
+        if (isMerchant && subTab === 'all') {
+            paintChips('shops');
+            activeRender = showPublicShops;
+            showPublicShops();
+        } else if (isMerchant) {
             paintChips('shop');
             activeRender = showShop;
             showShop();
