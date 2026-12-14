@@ -1842,6 +1842,89 @@
             calc.appendChild(h('div', 'kv', '• ' + (lang() === 'en' ? tier.en : tier.ar)));
         });
         root.appendChild(calc);
+
+        var depAmount = Number(d.amount) || 0;
+        if (!depAmount) {
+            var hintCard = h('div', 'card stack');
+            hintCard.appendChild(h('h2', '', lang() === 'en' ? 'Deposit receipt' : 'إيصال العربون'));
+            hintCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'Write the deposit amount and save, and the receipt is made for you, ready to download as PDF.'
+                : 'اكتب مبلغ العربون واحفظ، والإيصال بيتكوّن لوحده وجاهز تنزّله PDF.'));
+            root.appendChild(hintCard);
+            return;
+        }
+        if (!d.serial) {
+            d.serial = 'LN-DEP-' + todayISO().replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 9000) + 1000);
+            S.deposit = d;
+            save();
+        }
+
+        var receipt = h('div', 'doc');
+        receipt.setAttribute('dir', lang() === 'en' ? 'ltr' : 'rtl');
+        receipt.appendChild(h('div', 'doc-role', roleOf() === 'bride'
+            ? (lang() === 'en' ? "Bride's List" : 'قايمة العروسة')
+            : (lang() === 'en' ? "Groom's List" : 'قايمة العريس')));
+        receipt.appendChild(h('h2', '', lang() === 'en' ? 'Deposit receipt' : 'إيصال عربون'));
+        receipt.appendChild(h('div', 'doc-sub', (lang() === 'en' ? 'Receipt no. ' : 'رقم الإيصال: ') + d.serial + ' · '
+            + (lang() === 'en' ? 'two copies, one for each side' : 'نسختين، نسخة للمورد ونسخة للي دفع')));
+
+        var rTbl = h('table');
+        function rRow(label, val) {
+            var tr = h('tr');
+            tr.appendChild(h('td', '', label));
+            var td = h('td', '', val);
+            td.setAttribute('dir', 'auto');
+            tr.appendChild(td);
+            rTbl.appendChild(tr);
+        }
+        rRow(lang() === 'en' ? 'Paid to' : 'اتدفع لـ', d.vendor || '—');
+        rRow(lang() === 'en' ? 'Amount' : 'المبلغ', money(depAmount) + ' ' + cur());
+        rRow(lang() === 'en' ? 'In words' : 'المبلغ بالحروف', numberToWords(depAmount));
+        if (Number(d.total) > 0) {
+            rRow(lang() === 'en' ? 'Total agreed' : 'السعر الكلي المتفق عليه', money(d.total) + ' ' + cur());
+            rRow(lang() === 'en' ? 'Left after the deposit' : 'الباقي بعد العربون', money(Math.max(0, Number(d.total) - depAmount)) + ' ' + cur());
+        }
+        rRow(lang() === 'en' ? 'Date paid' : 'تاريخ الدفع', formatDeedDate(d.date) || '—');
+        if (S.profile && S.profile.weddingDate) {
+            rRow(lang() === 'en' ? 'Wedding date' : 'تاريخ الفرح', formatDeedDate(S.profile.weddingDate));
+        }
+        receipt.appendChild(rTbl);
+        receipt.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'This receipt confirms the amount above was paid as a deposit on the order the two sides agreed. What comes back if the order is cancelled is whatever the two sides agreed.'
+            : 'الإيصال ده بيثبت إن المبلغ اللي فوق اتدفع عربون على الطلب المتفق عليه. واللي يترجع لو الطلب اتلغى هو اللي الطرفين اتفقوا عليه.'));
+        receipt.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'A private acknowledgement between the two sides, and it can be notarised at the real-estate registry (الشهر العقاري).'
+            : 'ده إقرار عرفي بين الطرفين، ويمكن توثيقه في الشهر العقاري.'));
+        var rSign = h('div', 'doc-sign');
+        rSign.appendChild(h('span', '', (lang() === 'en' ? 'Paid by' : 'توقيع اللي دفع') + ': ____________'));
+        rSign.appendChild(h('span', '', (lang() === 'en' ? 'Received by' : 'توقيع المستلم') + ': ____________'));
+        receipt.appendChild(rSign);
+        root.appendChild(receipt);
+
+        var depBar = h('div', 'doc-bar');
+        var depPdf = h('button', 'btn btn-sm', lang() === 'en' ? 'Download receipt PDF' : 'نزّل الإيصال PDF');
+        depPdf.type = 'button';
+        depPdf.addEventListener('click', function () {
+            var depLabel = depPdf.textContent;
+            depPdf.disabled = true;
+            depPdf.textContent = t('preparing');
+            buildDocPdf().then(function (info) {
+                depPdf.disabled = false;
+                depPdf.textContent = depLabel;
+                toast(t('pdfDone').replace('{n}', info.pages));
+            }, function () {
+                depPdf.disabled = false;
+                depPdf.textContent = depLabel;
+                toast('مش عارفين نطلع الـPDF دلوقتي. جرّب تاني بعد لحظة.');
+            });
+        });
+        depBar.appendChild(depPdf);
+        root.appendChild(depBar);
+        document.body.classList.add('has-docbar');
+        (function () {
+            var bh = Math.ceil(depBar.getBoundingClientRect().height);
+            if (bh) document.body.style.setProperty('--docbar-h', bh + 'px');
+        })();
     };
 
     routes['partner'] = function (root) {
