@@ -439,7 +439,12 @@
         });
         document.body.classList.remove('has-docbar');
         view(app, parts.slice(1));
-        if (path !== '/start') app.appendChild(nav);
+        if (path !== '/start') {
+            var foot = h('div', 'app-foot');
+            foot.appendChild(h('span', '', lang() === 'en' ? 'Design and development: BSVI Technology' : 'تصميم وتطوير: BSVI Technology'));
+            app.appendChild(foot);
+            app.appendChild(nav);
+        }
         syncInstallFab(app);
     }
 
