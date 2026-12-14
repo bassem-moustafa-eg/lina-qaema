@@ -3049,35 +3049,103 @@
         var missing = requiredFields.filter(function (f) { return !String(values[f.key] || '').trim(); });
         var readyCard = h('div', 'card stack');
         readyCard.appendChild(h('h2', '', lang() === 'en' ? 'Readiness check' : 'فحص الجاهزية'));
-        if (missing.length) {
-            readyCard.appendChild(h('p', 'muted', (lang() === 'en' ? 'Missing ' : 'ناقص ') + missing.length + (lang() === 'en' ? ' of ' : ' من ') + requiredFields.length + (lang() === 'en' ? ' fields.' : ' خانة.')));
-            var goBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Complete them' : 'كمّل');
-            goBtn.type = 'button';
-            goBtn.addEventListener('click', function () {
-                var target = document.querySelector('input[data-key="' + missing[0].key + '"]');
-                if (target) {
-                    var box = target.closest('.card') || target;
-                    box.scrollIntoView({ block: 'center' });
-                    target.focus();
-                }
-            });
-            readyCard.appendChild(goBtn);
-            var phoneVal = String(values.husband_phone || '').replace(/[\s\-()]/g, '');
-            if (phoneVal && !/^01[0-9]{9}$/.test(phoneVal)) {
-                var phHint = h('p', 'muted', (lang() === 'en'
-                    ? 'The mobile number is ' + phoneVal.length + ' digits. An Egyptian mobile is 11 digits starting 01.'
-                    : 'رقم الموبايل اللي مكتوب ' + phoneVal.length + ' رقم، والمصري 11 رقم ويبدأ بـ 01. راجعه قبل الحفظ.'));
-                phHint.style.color = '#c0305f';
-                readyCard.appendChild(phHint);
+
+        function jumpTo(key) {
+            var target = document.querySelector('input[data-key="' + key + '"]');
+            if (!target) return;
+            var box = target.closest('.card') || target;
+            box.scrollIntoView({ block: 'center' });
+            target.focus();
+        }
+
+        var phoneVal = String(values.husband_phone || '').replace(/[\s\-()]/g, '');
+        var phoneOk = /^01[0-9]{9}$/.test(phoneVal);
+        var itemCount = (S.items || []).length;
+        var gid = !!(S.profile && S.profile.groomId);
+        var bid = !!(S.profile && S.profile.brideId);
+        var w1 = String(values.witness_1_name || '').trim();
+        var w2 = String(values.witness_2_name || '').trim();
+        var checks = [
+            {
+                ok: !missing.length,
+                label: en ? 'Required fields' : 'البيانات المطلوبة',
+                detail: missing.length
+                    ? (en ? missing.length + ' of ' + requiredFields.length + ' still missing' : 'ناقص ' + missing.length + ' من ' + requiredFields.length)
+                    : (en ? 'all filled' : 'كلها مكتملة'),
+                fix: missing.length ? function () { jumpTo(missing[0].key); } : null,
+                fixLabel: en ? 'Fill' : 'كمّل'
+            },
+            {
+                ok: itemCount > 0,
+                label: en ? 'The list has items' : 'القايمة فيها بنود',
+                detail: itemCount ? itemsCount(itemCount) : (en ? 'empty' : 'فاضية'),
+                fix: itemCount ? null : function () { go('#/list'); },
+                fixLabel: en ? 'Open the list' : 'افتح القايمة'
+            },
+            {
+                ok: gid && bid,
+                label: en ? 'Both ID photos' : 'صورتي البطاقة',
+                detail: (gid && bid) ? (en ? 'both added' : 'الاتنين مرفوعين')
+                    : (en ? (gid ? 'the wife photo is missing' : bid ? 'the husband photo is missing' : 'both missing')
+                        : (gid ? 'ناقصة بطاقة الزوجة' : bid ? 'ناقصة بطاقة الزوج' : 'الاتنين ناقصين')),
+                fix: (gid && bid) ? null : function () { go('#/settings'); },
+                fixLabel: en ? 'Add them' : 'ارفعهم'
+            },
+            {
+                ok: !!(w1 && w2),
+                label: en ? 'Two witnesses' : 'الشاهدين',
+                detail: (w1 && w2) ? (en ? 'both written' : 'مكتوبين') : (en ? 'names still missing' : 'الأسماء لسه ناقصة'),
+                fix: (w1 && w2) ? null : function () { jumpTo(w1 ? 'witness_2_name' : 'witness_1_name'); },
+                fixLabel: en ? 'Write' : 'اكتب'
+            },
+            {
+                ok: phoneOk,
+                label: en ? 'Mobile number' : 'رقم الموبايل',
+                detail: phoneOk ? (en ? 'looks right' : 'شكله مظبوط')
+                    : (phoneVal ? (en ? phoneVal.length + ' digits, an Egyptian mobile is 11 starting 01' : phoneVal.length + ' رقم، والمصري 11 رقم ويبدأ بـ 01')
+                        : (en ? 'not written yet' : 'لسه مكتوب')),
+                fix: phoneOk ? null : function () { jumpTo('husband_phone'); },
+                fixLabel: en ? 'Fix' : 'صحّح'
+            },
+            {
+                ok: !!S.deedReviewedSig,
+                label: en ? 'Reviewed and saved' : 'راجعت وحفظت',
+                detail: S.deedReviewedSig ? (en ? 'saved' : 'محفوظ') : (en ? 'review, save, then download' : 'راجع واحفظ، وبعدين نزّل'),
+                fix: S.deedReviewedSig ? null : function () { saveDeed(); },
+                fixLabel: en ? 'Save now' : 'احفظ دلوقتي'
             }
-            missing.slice(0, 4).forEach(function (f) {
-                readyCard.appendChild(h('div', 'kv', '• ' + (lang() === 'en' ? f.label_en : f.label_ar)));
-            });
-            if (missing.length > 4) readyCard.appendChild(h('div', 'tiny', (lang() === 'en' ? 'and ' : 'و ') + (missing.length - 4) + (lang() === 'en' ? ' more' : ' كمان')));
+        ];
+        var notReady = checks.filter(function (c) { return !c.ok; }).length;
+        checks.forEach(function (c) {
+            var rowC = h('div', 'kv');
+            rowC.style.alignItems = 'center';
+            var left = h('div', 'stack');
+            left.style.gap = '2px';
+            var mark = h('b', '', c.ok ? '\u2713' : '\u2717');
+            mark.style.color = c.ok ? '#2e8b57' : '#c0305f';
+            mark.style.marginInlineEnd = '6px';
+            var lab = h('span', '', '');
+            lab.appendChild(mark);
+            lab.appendChild(document.createTextNode(c.label));
+            left.appendChild(lab);
+            left.appendChild(h('div', 'tiny', c.detail));
+            rowC.appendChild(left);
+            if (c.fix) {
+                var fixBtn = h('button', 'btn btn-ghost btn-sm', c.fixLabel);
+                fixBtn.type = 'button';
+                fixBtn.addEventListener('click', c.fix);
+                rowC.appendChild(fixBtn);
+            }
+            readyCard.appendChild(rowC);
+        });
+        if (notReady) {
+            readyCard.appendChild(h('p', 'muted', en
+                ? notReady + ' thing' + (notReady === 1 ? '' : 's') + ' left before printing.'
+                : 'فاضل ' + notReady + ' حاجة قبل ما تطبع.'));
         } else {
-            readyCard.appendChild(h('p', 'muted', lang() === 'en'
-                ? 'Every required field is filled. Print two originals with the same serial, and sign every page.'
-                : 'كل البيانات المطلوبة مكتملة. اطبع نسختين أصليتين بنفس رقم القائمة، ووقّع على كل صفحة.'));
+            readyCard.appendChild(h('p', 'muted', en
+                ? 'Everything is in place. Print two originals with the same serial, and sign every page.'
+                : 'كل حاجة تمام. اطبع نسختين أصليتين بنفس رقم القائمة، ووقّع على كل صفحة.'));
         }
         root.appendChild(readyCard);
 
