@@ -22,7 +22,7 @@
             groom: 'عريس', bride: 'عروسة', merchant: 'تاجر',
             partnerName: 'اسم الشريك (اختياري)', weddingDate: 'تاريخ الجواز (اختياري)',
             start: 'يلا نبدأ', save: 'حفظ', cancel: 'إلغاء', close: 'تمام', edit: 'تعديل', remove: 'حذف',
-            itemName: 'اسم البند', category: 'القسم', qty: 'العدد', price: 'السعر', who: 'المسؤول',
+            itemName: 'اسم البند', category: 'القسم', qty: 'العدد', price: 'السعر', who: 'مين هيدفع',
             paidFlag: 'اتدفع', priority: 'أساسي', note: 'ملاحظات',
             invoice: 'الفاتورة', invoiceAdd: 'ارفع فاتورة', invoiceChange: 'تغيير الفاتورة', invoiceNone: 'مفيش فاتورة',
             warranty: 'الضمان', warrantyYears: 'سنين الضمان', warrantyPlace: 'مكان الضمان',
@@ -285,7 +285,9 @@
     }
 
     function applyTheme() {
-        document.documentElement.setAttribute('data-theme', S.settings.theme || 'dark');
+        var th = S.settings.theme || 'dark';
+        if (roleOf() === 'merchant' && th !== 'light' && th !== 'merchant') th = 'merchant';
+        document.documentElement.setAttribute('data-theme', th);
         document.documentElement.setAttribute('lang', lang());
         document.documentElement.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
     }
@@ -415,7 +417,7 @@
             if (accountType === 'merchant' && !S.merchant) S.merchant = { name: name, phone: phone, type: 'furniture', products: [] };
             S.settings.roleChosen = true;
             S.settings.pendingRole = accountType;
-            S.settings.theme = accountType === 'merchant' ? 'dark' : accountType;
+            S.settings.theme = accountType === 'merchant' ? 'merchant' : accountType;
             save();
             applyTheme();
             toast((lang() === 'en' ? 'Welcome ' : 'أهلاً ') + name);
@@ -1065,6 +1067,38 @@
             setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
         });
         backupCard.appendChild(exp);
+        var pick = h('input');
+        pick.type = 'file';
+        pick.accept = '.json,application/json';
+        pick.style.display = 'none';
+        var impBtn = h('button', 'btn btn-ghost btn-sm', t('importData'));
+        impBtn.type = 'button';
+        impBtn.addEventListener('click', function () { pick.click(); });
+        pick.addEventListener('change', function () {
+            var f = pick.files && pick.files[0];
+            if (!f) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+                var data = null;
+                try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+                if (!data || !Array.isArray(data.items)) { toast('الملف ده مش نسخة احتياطية من لينا.'); pick.value = ''; return; }
+                var n = data.items.length;
+                if (!confirm('هيتم استبدال اللي عندك دلوقتي بالنسخة دي (' + n + ' بند). تكمل؟')) { pick.value = ''; return; }
+                S = data;
+                if (!S.settings || typeof S.settings !== 'object') S.settings = {};
+                if (!Array.isArray(S.items)) S.items = [];
+                save();
+                applyTheme();
+                toast('اتسترجعت النسخة: ' + n + ' بند');
+                go('#/');
+                render();
+            };
+            reader.onerror = function () { toast('مش قادر أقرا الملف ده.'); };
+            reader.readAsText(f);
+        });
+        backupCard.appendChild(impBtn);
+        backupCard.appendChild(pick);
+        backupCard.appendChild(h('p', 'muted', 'الاسترجاع بيستبدل القايمة اللي عندك بالنسخة اللي في الملف. خد نسخة قبل ما تسترجع لو مش متأكد.'));
         root.appendChild(backupCard);
     };
 
