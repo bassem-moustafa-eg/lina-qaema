@@ -456,3 +456,6 @@ h2 { font-size: 18px; line-height: 1.4; }
 .nav a.is-on { background: color-mix(in srgb, var(--accent) 16%, var(--card-2)); }
 .sheet { border-radius: 28px 28px 0 0; padding: 20px 18px 30px; }
 .sheet-head h2 { font-size: 19px; }
+.chips { padding-inline: 2px; }
+.chips .chip:first-child { margin-inline-start: 0; }
+.splash-logo { object-fit: contain; }
