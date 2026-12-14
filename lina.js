@@ -124,6 +124,7 @@
     }
 
     var S = load();
+    setTimeout(function () { migrateInvoices(); }, 0);
 
     function bucketKey() {
         var s = getSession();
@@ -181,6 +182,79 @@
 
     function save() {
         try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) { toast('مش قادر أحفظ'); }
+    }
+
+    /* ---------------- invoice files: IndexedDB, not localStorage ---------------- */
+    var INV_DB = 'lina-files', INV_STORE = 'invoices';
+    function invDb() {
+        return new Promise(function (res, rej) {
+            if (!window.indexedDB) { rej(new Error('no-idb')); return; }
+            var rq = indexedDB.open(INV_DB, 1);
+            rq.onupgradeneeded = function () {
+                if (!rq.result.objectStoreNames.contains(INV_STORE)) rq.result.createObjectStore(INV_STORE);
+            };
+            rq.onsuccess = function () { res(rq.result); };
+            rq.onerror = function () { rej(rq.error); };
+        });
+    }
+    function invPut(id, obj) {
+        return invDb().then(function (db) {
+            return new Promise(function (res, rej) {
+                var tx = db.transaction(INV_STORE, 'readwrite');
+                tx.objectStore(INV_STORE).put(obj, id);
+                tx.oncomplete = function () { db.close(); res(true); };
+                tx.onerror = function () { db.close(); rej(tx.error); };
+            });
+        });
+    }
+    function invGet(id) {
+        return invDb().then(function (db) {
+            return new Promise(function (res, rej) {
+                var tx = db.transaction(INV_STORE, 'readonly');
+                var rq = tx.objectStore(INV_STORE).get(id);
+                rq.onsuccess = function () { db.close(); res(rq.result || null); };
+                rq.onerror = function () { db.close(); rej(rq.error); };
+            });
+        });
+    }
+    function invDel(id) {
+        if (!id) return Promise.resolve(false);
+        return invDb().then(function (db) {
+            return new Promise(function (res) {
+                var tx = db.transaction(INV_STORE, 'readwrite');
+                tx.objectStore(INV_STORE).delete(id);
+                tx.oncomplete = function () { db.close(); res(true); };
+                tx.onerror = function () { db.close(); res(false); };
+            });
+        });
+    }
+    function newInvId() { return 'inv' + Date.now() + Math.floor(Math.random() * 1000); }
+    /* move any invoice base64 still sitting in localStorage into IndexedDB (once) */
+    function migrateInvoices() {
+        var moved = 0, jobs = [];
+        (S.items || []).forEach(function (item) {
+            var inv = item && item.invoice;
+            if (!inv || !inv.data) return;
+            var id = inv.id || newInvId();
+            jobs.push(invPut(id, { name: inv.name, type: inv.type, data: inv.data }).then(function () {
+                item.invoice = { name: inv.name, type: inv.type, id: id };
+                moved++;
+            }).catch(function () {}));
+        });
+        if (!jobs.length) return Promise.resolve(0);
+        return Promise.all(jobs).then(function () { if (moved) save(); return moved; });
+    }
+    function paintInvoice(box, inv) {
+        if (!box) return;
+        box.innerHTML = '';
+        if (!inv) return;
+        if (String(inv.type || '').indexOf('image') === 0) {
+            var thumb = h('img', 'thumb');
+            box.appendChild(thumb);
+            if (inv.data) thumb.src = inv.data;
+            else if (inv.id) invGet(inv.id).then(function (rec) { if (rec && rec.data) thumb.src = rec.data; }).catch(function () {});
+        }
+        box.appendChild(h('span', 'tiny', inv.name || ''));
     }
 
     function reloadState() {
@@ -735,23 +809,21 @@
             fileInput.addEventListener('change', function () {
                 var f = fileInput.files && fileInput.files[0];
                 if (!f) return;
-                if (f.size > 3 * 1024 * 1024) { toast(lang() === 'en' ? 'File is bigger than 3MB' : 'الملف أكبر من 3 ميجا'); return; }
+                if (f.size > 12 * 1024 * 1024) { toast(lang() === 'en' ? 'File is bigger than 12MB' : 'الملف أكبر من 12 ميجا'); return; }
                 var reader = new FileReader();
                 reader.onload = function () {
-                    draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
-                    invBtn.textContent = t('invoiceChange');
-                    var box = sheet.querySelector('.lp-inv-preview');
-                    if (box) {
-                        box.innerHTML = '';
-                        if (String(f.type).indexOf('image') === 0) {
-                            var thumb = h('img', 'thumb');
-                            thumb.src = String(reader.result);
-                            box.appendChild(thumb);
-                        }
-                        box.appendChild(h('span', 'tiny', f.name));
-                    }
-                    toast(t('saved'));
+                    var id = newInvId();
+                    invPut(id, { name: f.name, type: f.type, data: String(reader.result) }).then(function () {
+                        if (draft.invoice && draft.invoice.id) invDel(draft.invoice.id);
+                        draft.invoice = { name: f.name, type: f.type, id: id };
+                        invBtn.textContent = t('invoiceChange');
+                        paintInvoice(sheet.querySelector('.lp-inv-preview'), draft.invoice);
+                        toast(t('saved'));
+                    }).catch(function () {
+                        toast(lang() === 'en' ? 'Could not save the file on this device' : 'مش قادر أحفظ الفاتورة على الجهاز');
+                    });
                 };
+                reader.onerror = function () { toast(lang() === 'en' ? 'Could not read that file' : 'مش قادر أقرا الملف ده'); };
                 reader.readAsDataURL(f);
             });
             invBtn.addEventListener('click', function () { fileInput.click(); });
@@ -760,19 +832,12 @@
             if (draft.invoice) {
                 var rm = h('button', 'btn btn-ghost btn-sm', t('remove'));
                 rm.type = 'button';
-                rm.addEventListener('click', function () { draft.invoice = null; invBtn.textContent = t('invoiceAdd'); rm.remove(); });
+                rm.addEventListener('click', function () { if (draft.invoice && draft.invoice.id) invDel(draft.invoice.id); draft.invoice = null; invBtn.textContent = t('invoiceAdd'); paintInvoice(sheet.querySelector('.lp-inv-preview'), null); rm.remove(); });
                 invRow.appendChild(rm);
             }
             sheet.appendChild(field(t('invoice'), invRow));
             var invPreview = h('div', 'row lp-inv-preview');
-            if (draft.invoice && draft.invoice.name) {
-                if (String(draft.invoice.type).indexOf('image') === 0) {
-                    var prevThumb = h('img', 'thumb');
-                    prevThumb.src = draft.invoice.data;
-                    invPreview.appendChild(prevThumb);
-                }
-                invPreview.appendChild(h('span', 'tiny', draft.invoice.name));
-            }
+            paintInvoice(invPreview, draft.invoice);
             sheet.appendChild(invPreview);
 
             if (draft.history && draft.history.length) {
@@ -978,7 +1043,7 @@
         haveCode.type = 'button';
         haveCode.addEventListener('click', openAcceptInvite);
         partnerCard.appendChild(haveCode);
-        root.appendChild(partnerCard);
+        if (roleOf() !== 'merchant') root.appendChild(partnerCard);
 
         var accCard = h('div', 'card stack');
         accCard.appendChild(h('h2', '', t('account')));
