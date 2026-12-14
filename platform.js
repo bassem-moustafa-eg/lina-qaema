@@ -275,7 +275,7 @@
                 var sheet = el('div', 'lp-sheet');
                 var inner = el('div', 'lp-sheet-inner');
                 inner.appendChild(el('h3', '', 'خطوة أخيرة: ثبّت لينا'));
-                inner.appendChild(el('p', 'lp-sub', 'تثبيت التطبيق بيخليه يفتح من الأيقونة زي أي تطبيق، ويشتغل من غير نت.'));
+                inner.appendChild(el('p', 'lp-sub', 'تثبيت التطبيق بيخليه يفتح من الأيقونة على طول، زي أي تطبيق تاني على موبايلك.'));
                 var yes = el('button', 'lp-btn', 'ثبّت دلوقتي');
                 yes.type = 'button';
                 yes.addEventListener('click', function () { sheet.remove(); runInstall(); });
