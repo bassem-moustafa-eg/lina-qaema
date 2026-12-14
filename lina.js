@@ -3258,23 +3258,20 @@
 
     /* ---------------- feedback (complaints and suggestions) ---------------- */
 
-    var FEEDBACK_MAIL_KEY = '';
-
     function mailFeedback(row) {
-        if (!FEEDBACK_MAIL_KEY) return Promise.resolve(false);
-        return fetch('https://api.web3forms.com/submit', {
+        return fetch('https://formsubmit.co/ajax/bassemmoustafa44@gmail.com', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
             body: JSON.stringify({
-                access_key: FEEDBACK_MAIL_KEY,
-                subject: 'Lina: ' + (row.kind === 'suggestion' ? 'اقتراح' : 'شكوى'),
-                from_name: 'Lina app',
-                النوع: row.kind === 'suggestion' ? 'اقتراح' : 'شكوى',
-                الرسالة: row.message,
-                الاسم: row.user_name || '',
-                التليفون: row.contact || '',
-                الصفحة: row.page || '',
-                الوقت: row.created_at
+                _subject: 'Lina: ' + (row.kind === 'suggestion' ? 'اقتراح' : 'شكوى'),
+                _template: 'table',
+                _captcha: 'false',
+                'النوع': row.kind === 'suggestion' ? 'اقتراح' : 'شكوى',
+                'الرسالة': row.message,
+                'الاسم': row.user_name || '',
+                'التليفون': row.contact || '',
+                'الصفحة': row.page || '',
+                'الوقت': row.created_at
             })
         }).then(function (r) { return r.ok; }).catch(function () { return false; });
     }
@@ -3284,12 +3281,12 @@
         try { local = JSON.parse(localStorage.getItem('lina.feedbackQueue') || '[]'); } catch (e) { local = []; }
         local.push(row);
         try { localStorage.setItem('lina.feedbackQueue', JSON.stringify(local)); } catch (e) {}
-        var db = sbFetch('lina_feedback', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: row })
+        return sbFetch('lina_feedback', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: row })
             .then(function (res) { return !!res.ok; })
-            .catch(function () { return false; });
-        var mail = mailFeedback(row);
-        return Promise.all([db, mail]).then(function (r) {
-            var ok = r[0] || r[1];
+            .catch(function () { return false; })
+            .then(function (dbOk) {
+                return mailFeedback(row).then(function (mailOk) { return dbOk || mailOk; });
+            }).then(function (ok) {
             if (ok) {
                 try {
                     var rest = JSON.parse(localStorage.getItem('lina.feedbackQueue') || '[]');
