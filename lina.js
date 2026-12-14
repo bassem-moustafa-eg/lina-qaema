@@ -3235,7 +3235,34 @@
             });
             cityBar.appendChild(mineChip);
             cityBar.appendChild(allChip);
+            var citySet = {};
+            ((window.LINA_VENDORS && window.LINA_VENDORS.sections) || []).forEach(function (sec) {
+                (sec.items || []).forEach(function (it) {
+                    var g = cityOf(it);
+                    if (g) citySet[g] = true;
+                });
+            });
+            var avail = Object.keys(citySet);
+            avail.forEach(function (g) {
+                if (g === myCity) return;
+                var c = h('button', 'chip', g);
+                c.type = 'button';
+                c.addEventListener('click', function () {
+                    S.profile.city = g;
+                    save();
+                    toast(lang() === 'en' ? 'Showing ' + g : 'بنعرض لك ' + g);
+                    render();
+                });
+                cityBar.appendChild(c);
+            });
             root.appendChild(cityBar);
+            if (!citySet[myCity]) {
+                var soon = h('p', 'muted', lang() === 'en'
+                    ? ('Nothing in ' + myCity + ' yet. Coming soon there.')
+                    : ('لسه مفيش تجار في ' + myCity + '. قريبًا إن شاء الله.'));
+                soon.style.fontSize = '12px';
+                root.appendChild(soon);
+            }
         }
         root.appendChild(chips);
         root.appendChild(list);
