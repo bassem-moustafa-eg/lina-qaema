@@ -3282,7 +3282,16 @@
         try { local = JSON.parse(localStorage.getItem('lina.feedbackQueue') || '[]'); } catch (e) { local = []; }
         local.push(row);
         try { localStorage.setItem('lina.feedbackQueue', JSON.stringify(local)); } catch (e) {}
-        return sbFetch('lina_feedback', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: row })
+        var payload = {
+            kind: row.kind,
+            message: row.message,
+            contact: row.contact || null,
+            user_name: row.user_name || null,
+            page: row.page || null,
+            user_id: row.user_id || null,
+            created_at: row.created_at
+        };
+        return sbFetch('lina_feedback', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: payload })
             .then(function (res) { return !!res.ok; })
             .catch(function () { return false; })
             .then(function (dbOk) {
