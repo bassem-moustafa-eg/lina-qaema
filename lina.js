@@ -189,10 +189,11 @@
     function invDb() {
         return new Promise(function (res, rej) {
             if (!window.indexedDB) { rej(new Error('no-idb')); return; }
-            var rq = indexedDB.open(INV_DB, 1);
+            var rq = indexedDB.open(INV_DB, 2);
             rq.onupgradeneeded = function () {
                 if (!rq.result.objectStoreNames.contains(INV_STORE)) rq.result.createObjectStore(INV_STORE);
             };
+            rq.onblocked = function () { rej(new Error('idb-blocked')); };
             rq.onsuccess = function () { res(rq.result); };
             rq.onerror = function () { rej(rq.error); };
         });
@@ -839,7 +840,11 @@
                         paintInvoice(sheet.querySelector('.lp-inv-preview'), draft.invoice);
                         toast(t('saved'));
                     }).catch(function () {
-                        toast(lang() === 'en' ? 'Could not save the file on this device' : 'مش قادر أحفظ الفاتورة على الجهاز');
+                        // لو التخزين الكبير مش متاح، نحفظ الفاتورة جوه البند نفسه بدل ما تضيع
+                        draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
+                        invBtn.textContent = t('invoiceChange');
+                        paintInvoice(sheet.querySelector('.lp-inv-preview'), draft.invoice);
+                        toast(lang() === 'en' ? 'Saved with the item' : 'الفاتورة اتحفظت مع البند');
                     });
                 };
                 reader.onerror = function () { toast(lang() === 'en' ? 'Could not read that file' : 'مش قادر أقرا الملف ده'); };
