@@ -416,8 +416,8 @@
     function applyTheme() {
         var th = (S.settings && S.settings.theme) || '';
         if (roleOf() === 'merchant' && th !== 'light' && th !== 'merchant') th = 'merchant';
-        if (th) document.documentElement.setAttribute('data-theme', th);
-        else document.documentElement.removeAttribute('data-theme');
+        /* لو لسه مختارش عريس ولا عروسة: شكل محايد للعرض بس، من غير ما يتحفظ أي دور أو ثيم */
+        document.documentElement.setAttribute('data-theme', th || 'neutral');
         document.documentElement.setAttribute('lang', lang());
         document.documentElement.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
     }
