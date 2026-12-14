@@ -3120,8 +3120,9 @@
         checks.forEach(function (c) {
             var rowC = h('div', 'kv');
             rowC.style.alignItems = 'center';
+            rowC.style.padding = '9px 0';
             var left = h('div', 'stack');
-            left.style.gap = '2px';
+            left.style.gap = '1px';
             var mark = h('b', '', c.ok ? '\u2713' : '\u2717');
             mark.style.color = c.ok ? '#2e8b57' : '#c0305f';
             mark.style.marginInlineEnd = '6px';
@@ -3129,7 +3130,9 @@
             lab.appendChild(mark);
             lab.appendChild(document.createTextNode(c.label));
             left.appendChild(lab);
-            left.appendChild(h('div', 'tiny', c.detail));
+            var det = h('div', 'tiny', c.detail);
+            det.style.lineHeight = '1.45';
+            left.appendChild(det);
             rowC.appendChild(left);
             if (c.fix) {
                 var fixBtn = h('button', 'btn btn-ghost btn-sm', c.fixLabel);
