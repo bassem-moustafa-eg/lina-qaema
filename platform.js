@@ -93,10 +93,36 @@
             ? 'عدّل بياناتك في أي وقت، والتغيير بيتحفظ على طول.'
             : 'خطوتين صغيرين قبل ما نبدأ: اسمك ورقم موبايلك. تقدر تعدّلهم بعدين.'));
 
+        var accountType = (existing && existing.accountType) || 'groom';
+        var seg = el('div', 'lp-seg');
+        ['groom', 'bride', 'merchant'].forEach(function (key) {
+            var b = el('button', 'lp-seg-btn' + (accountType === key ? ' is-on' : ''), ACCOUNT_LABELS[key]);
+            b.type = 'button';
+            b.dataset.key = key;
+            b.addEventListener('click', function () {
+                accountType = key;
+                var all = seg.querySelectorAll('.lp-seg-btn');
+                for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-on', all[i].dataset.key === key);
+                var weddingOnly = card.querySelectorAll('[data-wedding]');
+                for (var j = 0; j < weddingOnly.length; j++) weddingOnly[j].style.display = key === 'merchant' ? 'none' : '';
+            });
+            seg.appendChild(b);
+        });
+        var segWrap = el('div', 'lp-field');
+        segWrap.appendChild(el('label', 'lp-label', 'نوع الحساب'));
+        segWrap.appendChild(seg);
+        card.insertBefore(segWrap, error);
+
         var nameField = field(card, 'الاسم', '', 'text', 'اكتب اسمك');
         var phoneField = field(card, 'رقم الموبايل', '', 'tel', '01xxxxxxxxx');
         var partnerField = field(card, 'اسم شريكك أو شريكتك', '(اختياري)', 'text', 'اسم الطرف التاني');
         var dateField = field(card, 'تاريخ الجواز', '(اختياري)', 'date', '');
+        partnerField.wrap.dataset.wedding = '1';
+        dateField.wrap.dataset.wedding = '1';
+        if (accountType === 'merchant') {
+            partnerField.wrap.style.display = 'none';
+            dateField.wrap.style.display = 'none';
+        }
 
         nameField.input.value = existing && existing.name || '';
         phoneField.input.value = existing && existing.phone || '';
@@ -140,12 +166,14 @@
             saveProfile({
                 name: name,
                 phone: phone,
-                partnerName: partnerField.input.value.trim(),
-                weddingDate: dateField.input.value
+                partnerName: accountType === 'merchant' ? '' : partnerField.input.value.trim(),
+                weddingDate: accountType === 'merchant' ? '' : dateField.input.value,
+                accountType: accountType
             });
 
             overlay.remove();
             afterProfile(existing ? false : true);
+            toast('أهلاً ' + name + ' · ' + phone);
         });
 
         overlay.appendChild(card);
@@ -168,6 +196,240 @@
         wrap.appendChild(input);
         card.appendChild(wrap);
         return { wrap: wrap, input: input };
+    }
+
+
+    /* ---------- حساب + شريط جانبي + شريك + رحلتنا ---------- */
+
+    var ACCOUNT_LABELS = { groom: 'عريس', bride: 'عروسة', merchant: 'تاجر' };
+    var rail = null;
+
+    function svgIcon(kind) {
+        var paths = {
+            person: 'M12 12a4 4 0 100-8 4 4 0 000 8zm0 2c-4 0-7 2.2-7 5v1h14v-1c0-2.8-3-5-7-5z',
+            heart: 'M12 20s-7-4.4-7-9a3.8 3.8 0 017-2.1A3.8 3.8 0 0119 11c0 4.6-7 9-7 9z',
+            spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z'
+        };
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', '20');
+        svg.setAttribute('height', '20');
+        svg.setAttribute('fill', 'currentColor');
+        svg.setAttribute('aria-hidden', 'true');
+        var path = document.createElementNS(ns, 'path');
+        path.setAttribute('d', paths[kind] || paths.person);
+        svg.appendChild(path);
+        return svg;
+    }
+
+    function railButton(label, icon, onClick) {
+        var b = el('button', 'lp-rail-btn');
+        b.type = 'button';
+        b.appendChild(svgIcon(icon));
+        b.appendChild(el('span', '', label));
+        b.addEventListener('click', onClick);
+        return b;
+    }
+
+    function buildRail() {
+        if (rail && document.body.contains(rail)) return;
+        var profile = getProfile() || {};
+        var bar = el('div', 'lp-rail');
+        bar.setAttribute('dir', 'rtl');
+        bar.appendChild(railButton('بياناتي', 'person', function () {
+            document.body.appendChild(buildForm(getProfile()));
+        }));
+        bar.appendChild(railButton(profile.partnerName ? 'شريكي' : 'إضافة شريك', 'heart', openPartnerPanel));
+        bar.appendChild(railButton('رحلتنا', 'spark', openJourney));
+        document.body.appendChild(bar);
+        rail = bar;
+    }
+
+    function refreshRail() {
+        if (!rail) return;
+        rail.remove();
+        rail = null;
+        buildRail();
+    }
+
+    function toast(text, ms) {
+        var t = el('div', 'lp-toast', text);
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, ms || 4200);
+    }
+
+    function panelShell(title, subtitle) {
+        var overlay = el('div', 'lp-panel');
+        overlay.setAttribute('dir', 'rtl');
+        var head = el('div', 'lp-panel-head');
+        var back = el('button', 'lp-panel-back', 'رجوع');
+        back.type = 'button';
+        back.addEventListener('click', function () { overlay.remove(); });
+        head.appendChild(back);
+        var textWrap = el('div', 'lp-panel-titles');
+        textWrap.appendChild(el('h2', '', title));
+        if (subtitle) textWrap.appendChild(el('p', '', subtitle));
+        head.appendChild(textWrap);
+        overlay.appendChild(head);
+        var body = el('div', 'lp-panel-body');
+        overlay.appendChild(body);
+        document.body.appendChild(overlay);
+        return { overlay: overlay, body: body };
+    }
+
+    function normalizeWhatsApp(phone) {
+        var digits = (phone || '').replace(/[^0-9]/g, '');
+        if (digits.indexOf('00') === 0) digits = digits.slice(2);
+        if (digits.indexOf('0') === 0) digits = '2' + digits;
+        return digits;
+    }
+
+    function inviteCode() {
+        var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var code = '';
+        for (var i = 0; i < 6; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        return 'LINA-' + code;
+    }
+
+    function openPartnerPanel() {
+        var profile = getProfile();
+        if (!profile) {
+            document.body.appendChild(buildForm(null));
+            return;
+        }
+        var shell = panelShell('إضافة شريك', 'ابعت الكود لشريكك، وأول ما يدخله بيبقى معاك على نفس القايمة.');
+
+        if (profile.partnerName && profile.inviteCode) {
+            var card = el('div', 'lp-jcard');
+            card.appendChild(el('b', '', profile.partnerName));
+            card.appendChild(el('span', 'lp-muted', profile.partnerPhone || ''));
+            shell.body.appendChild(card);
+
+            var codeBox = el('div', 'lp-code', profile.inviteCode);
+            shell.body.appendChild(codeBox);
+
+            var share = el('a', 'lp-btn lp-btn-link', 'ابعت الكود على واتساب');
+            share.href = 'https://wa.me/' + normalizeWhatsApp(profile.partnerPhone) + '?text=' +
+                encodeURIComponent('أهلاً ' + profile.partnerName + '، ده كود الدعوة بتاعك على لينا: ' + profile.inviteCode + ' — افتح التطبيق وادخل الكود عشان تبقى معانا على نفس القايمة.');
+            share.target = '_blank';
+            share.rel = 'noopener';
+            shell.body.appendChild(share);
+
+            var copy = el('button', 'lp-btn-ghost', 'انسخ الكود');
+            copy.type = 'button';
+            copy.addEventListener('click', function () {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(profile.inviteCode).then(function () { toast('الكود اتنسخ'); }, function () { toast('مش قادر أنسخ، اكتبه بإيدك'); });
+                } else {
+                    toast('الكود: ' + profile.inviteCode);
+                }
+            });
+            shell.body.appendChild(copy);
+
+            var change = el('button', 'lp-btn-ghost', 'تغيير بيانات الشريك');
+            change.type = 'button';
+            change.addEventListener('click', function () {
+                var next = Object.assign({}, profile);
+                delete next.partnerName;
+                delete next.partnerPhone;
+                delete next.inviteCode;
+                saveProfile(next);
+                shell.overlay.remove();
+                refreshRail();
+                openPartnerPanel();
+            });
+            shell.body.appendChild(change);
+            return;
+        }
+
+        shell.body.appendChild(el('p', 'lp-sub', 'اكتب اسم شريكك ورقمه، وهنعملك كود دعوة تبعتهوله.'));
+        var nameField = field(shell.body, 'اسم الشريك', '', 'text', 'اسم شريكك أو شريكتك');
+        var phoneField = field(shell.body, 'رقم موبايل الشريك', '', 'tel', '01xxxxxxxxx');
+        var error = el('p', 'lp-error', '');
+        shell.body.appendChild(error);
+        var create = el('button', 'lp-btn', 'اعمل كود دعوة');
+        create.type = 'button';
+        shell.body.appendChild(create);
+
+        create.addEventListener('click', function () {
+            error.textContent = '';
+            var name = nameField.input.value.trim();
+            var phone = phoneField.input.value.trim().replace(/[\s\-()]/g, '');
+            if (name.length < 2) { error.textContent = 'اكتب اسم الشريك.'; return; }
+            if (!/^[0-9]{8,15}$/.test(phone.replace(/^\+/, ''))) { error.textContent = 'رقم الشريك لازم يكون أرقام من ٨ لـ ١٥.'; return; }
+            var next = Object.assign({}, getProfile());
+            next.partnerName = name;
+            next.partnerPhone = phone;
+            next.inviteCode = inviteCode();
+            saveProfile(next);
+            shell.overlay.remove();
+            refreshRail();
+            openPartnerPanel();
+        });
+    }
+
+    function openJourney() {
+        var data = window.LINA_JOURNEY;
+        if (!data || !data.sections || !data.sections.length) {
+            toast('المحتوى لسه بيوصل');
+            return;
+        }
+        var shell = panelShell('رحلتنا مبتنتهيش بالجواز', 'بعد الجواز: شهر العسل، خروجات، متابعة حمل، ولادة، مستلزمات البيبي، وحضانات.');
+
+        var chips = el('div', 'lp-chips');
+        var list = el('div', 'lp-jlist');
+
+        function renderSection(section) {
+            list.innerHTML = '';
+            for (var i = 0; i < section.items.length; i++) {
+                (function (item) {
+                    var card = el('div', 'lp-jcard');
+                    var top = el('div', 'lp-jcard-top');
+                    top.appendChild(el('b', '', item.name));
+                    if (item.area) top.appendChild(el('span', 'lp-area', item.area));
+                    card.appendChild(top);
+                    if (item.description) card.appendChild(el('p', 'lp-jdesc', item.description));
+
+                    var actions = el('div', 'lp-actions');
+                    if (item.link) {
+                        var link = el('a', 'lp-mini', 'اللينك الرسمي');
+                        link.href = item.link;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        actions.appendChild(link);
+                    }
+                    var hidePhone = section.id === 'nurseries';
+                    if (!hidePhone && item.phone) {
+                        var call = el('a', 'lp-mini lp-mini-solid', 'اتصال');
+                        call.href = 'tel:' + String(item.phone).replace(/\s/g, '');
+                        actions.appendChild(call);
+                    } else if (!hidePhone) {
+                        actions.appendChild(el('span', 'lp-muted', 'الرقم غير متأكد'));
+                    }
+                    card.appendChild(actions);
+                    list.appendChild(card);
+                })(section.items[i]);
+            }
+            var active = chips.querySelector('.is-on');
+            if (active) active.classList.remove('is-on');
+            var btn = chips.querySelector('[data-sec="' + section.id + '"]');
+            if (btn) btn.classList.add('is-on');
+        }
+
+        for (var i = 0; i < data.sections.length; i++) {
+            (function (section) {
+                var chip = el('button', 'lp-chip', section.title);
+                chip.type = 'button';
+                chip.dataset.sec = section.id;
+                chip.addEventListener('click', function () { renderSection(section); });
+                chips.appendChild(chip);
+            })(data.sections[i]);
+        }
+
+        shell.body.appendChild(chips);
+        shell.body.appendChild(list);
+        renderSection(data.sections[0]);
     }
 
     /* ---------- install ---------- */
@@ -243,14 +505,6 @@
         installPill.addEventListener('click', runInstall);
         dock.appendChild(installPill);
 
-        var edit = el('button', 'lp-pill', 'بياناتي');
-        edit.type = 'button';
-        edit.addEventListener('click', function () {
-            var existing = getProfile();
-            var form = buildForm(existing);
-            document.body.appendChild(form);
-        });
-        dock.appendChild(edit);
 
         document.body.appendChild(dock);
         refreshInstallPill();
@@ -270,6 +524,7 @@
 
     function afterProfile(isFirstRun) {
         buildDock();
+        refreshRail();
         if (isFirstRun && deferredPrompt) {
             setTimeout(function () {
                 var sheet = el('div', 'lp-sheet');
@@ -523,6 +778,7 @@
         } else {
             syncProfile(profile);
             buildDock();
+            buildRail();
         }
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState === 'visible') {

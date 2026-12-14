@@ -98,3 +98,39 @@
     .lina-sheet { box-shadow: none !important; border-radius: 0 !important; }
     .lina-sheet-row, .lina-sheet-cat { break-inside: avoid; }
 }
+
+/* side rail */
+.lp-rail { position: fixed; z-index: 99980; top: 50%; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 8px 8px; }
+.lp-rail-btn { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(10,14,28,.86); color: #e8ecff; font-family: inherit; font-size: 12.5px; font-weight: 700; backdrop-filter: blur(10px); cursor: pointer; }
+.lp-rail-btn svg { color: #7c5cff; flex: 0 0 auto; }
+
+/* panels */
+.lp-panel { position: fixed; inset: 0; z-index: 99997; background: #04060f; color: #f2f4ff; direction: rtl; overflow-y: auto; padding: 18px 16px 40px; }
+.lp-panel-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.lp-panel-back { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #dfe3ff; font-family: inherit; font-size: 13px; font-weight: 700; border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+.lp-panel-titles h2 { margin: 0 0 4px; font-size: 20px; font-weight: 900; }
+.lp-panel-titles p { margin: 0; font-size: 13px; color: #9aa3c7; line-height: 1.7; }
+.lp-panel-body { display: flex; flex-direction: column; gap: 10px; }
+
+/* journey */
+.lp-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+.lp-chip { flex: 0 0 auto; padding: 9px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #cfd6f5; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.lp-chip.is-on { background: linear-gradient(135deg, #38e1ff, #7c5cff); color: #04060f; border-color: transparent; }
+.lp-jlist { display: flex; flex-direction: column; gap: 10px; }
+.lp-jcard { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.lp-jcard-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lp-jcard-top b { font-size: 15px; }
+.lp-area { font-size: 11.5px; color: #9fb0e8; background: rgba(124,92,255,.18); border-radius: 999px; padding: 3px 9px; }
+.lp-jdesc { margin: 0; font-size: 13px; line-height: 1.8; color: #b9c1e0; }
+.lp-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.lp-mini { font-size: 12.5px; font-weight: 800; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); color: #dfe3ff; text-decoration: none; }
+.lp-mini-solid { background: linear-gradient(135deg, #38e1ff, #7c5cff); color: #04060f; border-color: transparent; }
+.lp-muted { font-size: 12px; color: #8b93b8; }
+.lp-code { font-family: ui-monospace, monospace; font-size: 22px; font-weight: 900; letter-spacing: 2px; text-align: center; padding: 16px; border-radius: 16px; background: rgba(56,225,255,.1); border: 1px dashed rgba(56,225,255,.5); color: #9ff3ff; }
+.lp-btn-link { display: block; text-align: center; text-decoration: none; }
+
+/* toast + segmented */
+.lp-toast { position: fixed; z-index: 100000; left: 50%; bottom: 84px; transform: translateX(-50%); background: rgba(10,14,28,.96); color: #eef1ff; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 11px 18px; font-size: 13.5px; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+.lp-seg { display: flex; gap: 6px; }
+.lp-seg-btn { flex: 1 1 0; padding: 11px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: #cfd6f5; font-family: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.lp-seg-btn.is-on { background: linear-gradient(135deg, #38e1ff, #7c5cff); color: #04060f; border-color: transparent; }
