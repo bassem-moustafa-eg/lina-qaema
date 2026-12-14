@@ -3029,6 +3029,7 @@
     };
 
     routes['doc'] = function (root) {
+        var en = lang() === 'en';
         var data = deedData();
         if (!data) {
             root.appendChild(h('div', 'card', 'النموذج لسه مش محمّل.'));
