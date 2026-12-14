@@ -428,12 +428,18 @@
             app.appendChild(bar);
         }
         var nav = h('div', 'nav');
-        [['', 'home'], ['doc', 'doc'], ['journey', 'journey'], ['market', 'market'], ['settings', 'settings']].forEach(function (pair) {
+        var merchantNav = S.profile && S.profile.accountType === 'merchant';
+        var navItems = merchantNav
+            ? [['market/shop', 'market', lang() === 'en' ? 'My shop' : 'متجري'], ['market/all', 'market', lang() === 'en' ? 'Market' : 'السوق'], ['settings', 'settings', t('settings')]]
+            : [['', 'home', t('home')], ['doc', 'doc', t('doc')], ['journey', 'journey', t('journey')], ['market', 'market', t('market')], ['settings', 'settings', t('settings')]];
+        navItems.forEach(function (pair) {
             var a = h('a');
             a.href = '#/' + pair[0];
             a.appendChild(svg(ICON[pair[1]]));
-            a.appendChild(h('span', '', t(pair[1])));
-            if (root === pair[0]) a.className = 'is-on';
+            a.appendChild(h('span', '', pair[2]));
+            var navRoot = pair[0].split('/')[0];
+            var on = merchantNav ? (path === '/' + pair[0] || (pair[0] === 'market/all' && path === '/market')) : root === navRoot;
+            if (on) a.className = 'is-on';
             nav.appendChild(a);
         });
         document.body.classList.remove('has-docbar');
@@ -1325,6 +1331,56 @@
         var p = S.profile;
         root.appendChild(h('h1', '', t('settingsTitle')));
 
+        var accCard = h('div', 'card stack');
+        accCard.appendChild(h('h2', '', t('account')));
+        var session = getSession();
+        if (session && session.email) {
+            accCard.appendChild(h('div', 'kv', session.email));
+            var out = h('button', 'btn btn-ghost btn-sm', t('signOut'));
+            out.type = 'button';
+            out.addEventListener('click', function () { signOut(); });
+            accCard.appendChild(out);
+        } else {
+            var emailInput = textInput(t('email'), 'email', 'you@example.com');
+            var passInput = textInput(t('password'), 'password', '');
+            accCard.appendChild(emailInput.wrap);
+            accCard.appendChild(passInput.wrap);
+            var err = h('p', 'error', '');
+            accCard.appendChild(err);
+            var inBtn = h('button', 'btn btn-soft btn-sm', t('signIn'));
+            inBtn.type = 'button';
+            inBtn.addEventListener('click', function () {
+                err.textContent = '';
+                var em = emailInput.input.value.trim(), pw = passInput.input.value;
+                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
+                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
+                authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
+                    .then(function (data) {
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
+                        else err.textContent = arabicAuthError(data);
+                    })
+                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
+            });
+            accCard.appendChild(inBtn);
+            var upBtn = h('button', 'btn btn-ghost btn-sm', t('signUp'));
+            upBtn.type = 'button';
+            upBtn.addEventListener('click', function () {
+                err.textContent = '';
+                var em = emailInput.input.value.trim(), pw = passInput.input.value;
+                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
+                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
+                authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
+                    .then(function (data) {
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
+                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد. اضغط على اللينك اللي في الرسالة، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد الضغط على اللينك.';
+                        else err.textContent = arabicAuthError(data);
+                    })
+                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
+            });
+            accCard.appendChild(upBtn);
+        }
+        root.appendChild(accCard);
+
         var who = h('div', 'card stack');
         var top = h('div', 'row');
         top.appendChild(h('div', 'avatar', (p.name || 'ل').charAt(0)));
@@ -1441,55 +1497,6 @@
 
         if (roleOf() !== 'merchant') root.appendChild(buildPartnerCard());
 
-        var accCard = h('div', 'card stack');
-        accCard.appendChild(h('h2', '', t('account')));
-        var session = getSession();
-        if (session && session.email) {
-            accCard.appendChild(h('div', 'kv', session.email));
-            var out = h('button', 'btn btn-ghost btn-sm', t('signOut'));
-            out.type = 'button';
-            out.addEventListener('click', function () { signOut(); });
-            accCard.appendChild(out);
-        } else {
-            var emailInput = textInput(t('email'), 'email', 'you@example.com');
-            var passInput = textInput(t('password'), 'password', '');
-            accCard.appendChild(emailInput.wrap);
-            accCard.appendChild(passInput.wrap);
-            var err = h('p', 'error', '');
-            accCard.appendChild(err);
-            var inBtn = h('button', 'btn btn-soft btn-sm', t('signIn'));
-            inBtn.type = 'button';
-            inBtn.addEventListener('click', function () {
-                err.textContent = '';
-                var em = emailInput.input.value.trim(), pw = passInput.input.value;
-                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
-                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
-                    .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else err.textContent = arabicAuthError(data);
-                    })
-                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
-            });
-            accCard.appendChild(inBtn);
-            var upBtn = h('button', 'btn btn-ghost btn-sm', t('signUp'));
-            upBtn.type = 'button';
-            upBtn.addEventListener('click', function () {
-                err.textContent = '';
-                var em = emailInput.input.value.trim(), pw = passInput.input.value;
-                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
-                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
-                authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
-                    .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد. اضغط على اللينك اللي في الرسالة، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد الضغط على اللينك.';
-                        else err.textContent = arabicAuthError(data);
-                    })
-                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
-            });
-            accCard.appendChild(upBtn);
-        }
-        root.appendChild(accCard);
 
         if (getSession()) {
             var adm = h('div', 'card stack');
@@ -1517,6 +1524,17 @@
             shopCard.appendChild(shopBtn);
             root.appendChild(shopCard);
         }
+
+        var fbCard = h('div', 'card stack');
+        fbCard.appendChild(h('h2', '', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'));
+        fbCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Anything bothering you, or an idea? Write it and it reaches us.'
+            : 'حاجة مضايقاك أو عندك اقتراح؟ اكتبها وتوصلنا.'));
+        var fbBtn = h('button', 'btn btn-soft btn-sm', lang() === 'en' ? 'Write to us' : 'اكتب لنا');
+        fbBtn.type = 'button';
+        fbBtn.addEventListener('click', function () { go('#/feedback'); });
+        fbCard.appendChild(fbBtn);
+        root.appendChild(fbCard);
 
         var installCard = h('div', 'card stack');
         installCard.appendChild(h('h2', '', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق'));
@@ -2535,6 +2553,39 @@
 
     function openShopSheet(existing) {
         openSheet(lang() === 'en' ? 'My shop' : 'متجري', function (sheet, close) {
+            if (!getSession()) {
+                sheet.appendChild(h('p', 'muted', lang() === 'en'
+                    ? 'Your shop is tied to your account. Sign in here and the form opens right after.'
+                    : 'متجرك مربوط بحسابك. سجّل دخول من هنا والفورم هيفتح على طول.'));
+                var emIn = textInput(t('email'), 'email', 'you@example.com');
+                var pwIn = textInput(t('password'), 'password', '');
+                sheet.appendChild(emIn.wrap);
+                sheet.appendChild(pwIn.wrap);
+                var sErr = h('p', 'error', '');
+                sheet.appendChild(sErr);
+                var sBtn = h('button', 'btn btn-wide', t('signIn'));
+                sBtn.type = 'button';
+                sBtn.addEventListener('click', function () {
+                    sErr.textContent = '';
+                    var em = emIn.input.value.trim(), pw = pwIn.input.value;
+                    if (!em || em.indexOf('@') < 1) { sErr.textContent = 'اكتب الإيميل الأول.'; return; }
+                    if (!pw || pw.length < 6) { sErr.textContent = 'الباسورد لازم 6 حروف على الأقل.'; return; }
+                    sBtn.disabled = true;
+                    authRequest('token?grant_type=password', { email: em, password: pw })
+                        .then(function (data) {
+                            sBtn.disabled = false;
+                            if (data && data.access_token) { storeSession(data); reloadState(); close(); toast(t('saved')); openShopSheet(existing); }
+                            else sErr.textContent = arabicAuthError(data);
+                        })
+                        .catch(function () { sBtn.disabled = false; sErr.textContent = 'مش قادر أوصل للسيرفر'; });
+                });
+                sheet.appendChild(sBtn);
+                var upLink = h('button', 'btn btn-ghost btn-sm', t('signUp'));
+                upLink.type = 'button';
+                upLink.addEventListener('click', function () { close(); go('#/settings'); });
+                sheet.appendChild(upLink);
+                return;
+            }
             var nameInput = textInput(lang() === 'en' ? 'Shop name' : 'اسم النشاط', 'text', '');
             nameInput.input.value = existing && existing.business_name || (S.profile && S.profile.name) || '';
             var areaInput = textInput(lang() === 'en' ? 'Area' : 'المنطقة', 'text', '');
@@ -2666,8 +2717,29 @@
         });
     }
 
-    routes['market'] = function (root) {
+    routes['market'] = function (root, sub) {
+        var subTab = (sub && sub[0]) || '';
         root.appendChild(h('h1', '', t('merchantsTitle')));
+        var phaseCard2 = h('div', 'card stack');
+        phaseCard2.appendChild(h('h2', '', lang() === 'en' ? 'My stage' : 'مرحلتي'));
+        var hiddenNames = ((window.LINA_VENDORS && window.LINA_VENDORS.sections) || [])
+            .filter(function (sec) { return sec.id === 'makeup_artists' || sec.id === 'wedding_halls'; })
+            .map(function (sec) { return lang() === 'en' ? sec.title_en : sec.title_ar; })
+            .join('، ');
+        phaseCard2.appendChild(h('p', 'muted', phaseOf() === 'after'
+            ? (lang() === 'en'
+                ? 'You are on "Married", so this page shows after-marriage picks and hides ' + hiddenNames + '. Press the button to bring them back.'
+                : 'انت على «اتجوزت»، فالصفحة دي بتعرض حاجات ما بعد الجواز، ومخفية دلوقتي: ' + hiddenNames + '. دوس على الزرار لو عايزهم يرجعوا.')
+            : (lang() === 'en'
+                ? 'You are on "Still preparing", so this page shows wedding prep sections. The after-marriage part is hidden.'
+                : 'انت على «لسه بجهز»، فالصفحة دي بتعرض أقسام التجهيز. الجزء اللي بعد الجواز مخفي.')));
+        var phaseBtn2 = h('button', 'btn btn-soft btn-sm', phaseOf() === 'after'
+            ? (lang() === 'en' ? 'Back to wedding prep' : 'رجّعني للتجهيز')
+            : (lang() === 'en' ? 'After our wedding ❤️' : 'بعد جوازنا ❤️'));
+        phaseBtn2.type = 'button';
+        phaseBtn2.addEventListener('click', function () { setPhase(phaseOf() === 'after' ? 'before' : 'after'); });
+        phaseCard2.appendChild(phaseBtn2);
+        root.appendChild(phaseCard2);
         var vendors = window.LINA_VENDORS;
         var chips = h('div', 'chips');
         var list = h('div', 'stack');
@@ -3033,14 +3105,17 @@
         root.appendChild(chips);
         root.appendChild(list);
 
-        if (isMerchant) {
+        if (isMerchant && subTab !== 'all') {
             paintChips('shop');
+            activeRender = showShop;
             showShop();
         } else if (visibleSections.length) {
             paintChips(visibleSections[0].id);
+            activeRender = function () { showVendors(visibleSections[0]); };
             showVendors(visibleSections[0]);
         } else {
             paintChips('shops');
+            activeRender = showPublicShops;
             showPublicShops();
         }
     };
@@ -3100,6 +3175,115 @@
         });
     }
 
+    /* ---------------- feedback (complaints and suggestions) ---------------- */
+
+    var FEEDBACK_MAIL_KEY = '';
+
+    function mailFeedback(row) {
+        if (!FEEDBACK_MAIL_KEY) return Promise.resolve(false);
+        return fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                access_key: FEEDBACK_MAIL_KEY,
+                subject: 'Lina: ' + (row.kind === 'suggestion' ? 'اقتراح' : 'شكوى'),
+                from_name: 'Lina app',
+                النوع: row.kind === 'suggestion' ? 'اقتراح' : 'شكوى',
+                الرسالة: row.message,
+                الاسم: row.user_name || '',
+                التليفون: row.contact || '',
+                الصفحة: row.page || '',
+                الوقت: row.created_at
+            })
+        }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }
+
+    function saveFeedback(row) {
+        var local = [];
+        try { local = JSON.parse(localStorage.getItem('lina.feedbackQueue') || '[]'); } catch (e) { local = []; }
+        local.push(row);
+        try { localStorage.setItem('lina.feedbackQueue', JSON.stringify(local)); } catch (e) {}
+        var db = sbFetch('lina_feedback', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: row })
+            .then(function (res) { return !!res.ok; })
+            .catch(function () { return false; });
+        var mail = mailFeedback(row);
+        return Promise.all([db, mail]).then(function (r) {
+            var ok = r[0] || r[1];
+            if (ok) {
+                try {
+                    var rest = JSON.parse(localStorage.getItem('lina.feedbackQueue') || '[]');
+                    rest = rest.filter(function (x) { return x.local_id !== row.local_id; });
+                    localStorage.setItem('lina.feedbackQueue', JSON.stringify(rest));
+                } catch (e) {}
+            }
+            return ok;
+        });
+    }
+
+    routes['feedback'] = function (root) {
+        root.appendChild(h('h1', '', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'));
+        root.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Tell us anything that bothers you, or any idea that makes Lina better. We read every message.'
+            : 'قولنا أي حاجة مضايقاك، أو أي اقتراح يخلي لينا أحسن. بنقرا كل رسالة.'));
+
+        var kind = 'complaint';
+        var seg = h('div', 'seg');
+        var pairs = [['complaint', lang() === 'en' ? 'Complaint' : 'شكوى'], ['suggestion', lang() === 'en' ? 'Suggestion' : 'اقتراح']];
+        pairs.forEach(function (pair) {
+            var b = h('button', kind === pair[0] ? 'is-on' : '', pair[1]);
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                kind = pair[0];
+                Array.prototype.forEach.call(seg.children, function (c, i) { c.className = pairs[i][0] === kind ? 'is-on' : ''; });
+            });
+            seg.appendChild(b);
+        });
+        var card = h('div', 'card stack');
+        card.appendChild(h('h2', '', lang() === 'en' ? 'Your message' : 'رسالتك'));
+        card.appendChild(seg);
+        var area = h('textarea', 'input');
+        area.rows = 6;
+        area.placeholder = lang() === 'en' ? 'Write it here…' : 'اكتبها هنا…';
+        card.appendChild(area);
+        var contactIn = textInput(lang() === 'en' ? 'Your phone (optional)' : 'تليفونك (لو تحب)', 'tel', '01xxxxxxxxx');
+        contactIn.input.value = (S.profile && S.profile.phone) || '';
+        card.appendChild(contactIn.wrap);
+        var msg = h('p', 'error', '');
+        card.appendChild(msg);
+        var send = h('button', 'btn btn-wide', lang() === 'en' ? 'Send' : 'إرسال');
+        send.type = 'button';
+        send.addEventListener('click', function () {
+            msg.textContent = '';
+            var text = area.value.trim();
+            if (text.length < 4) { msg.textContent = lang() === 'en' ? 'Write a bit more first.' : 'اكتب شوية كلام الأول.'; return; }
+            send.disabled = true;
+            var session = getSession();
+            var row = {
+                local_id: 'fb-' + Date.now(),
+                kind: kind,
+                message: text.slice(0, 4000),
+                contact: contactIn.input.value.trim(),
+                user_name: (S.profile && S.profile.name) || '',
+                page: (location.hash || '#/'),
+                created_at: new Date().toISOString(),
+                user_id: session ? session.userId : null
+            };
+            saveFeedback(row).then(function (ok) {
+                send.disabled = false;
+                if (ok) {
+                    area.value = '';
+                    toast(lang() === 'en' ? 'We got it. Thank you.' : 'وصلتنا. شكراً ليك.');
+                } else {
+                    msg.textContent = lang() === 'en'
+                        ? 'The message did not go through, but it is saved on your phone. Press send again when the internet is back.'
+                        : 'الرسالة ما وصلتش، بس محفوظة على تليفونك. دوس إرسال تاني لما النت يرجع.';
+                }
+            });
+        });
+        card.appendChild(send);
+        root.appendChild(card);
+    };
+
     /* ---------------- admin ---------------- */
 
     routes['admin'] = function (root) {
@@ -3124,6 +3308,29 @@
         card.appendChild(h('div', 'kv', t('email') + ': ' + getSession().email));
         card.appendChild(h('div', 'kv', (lang() === 'en' ? 'Panel address: ' : 'لينك اللوحة: ') + '/#/admin'));
         root.appendChild(card);
+
+        var fbOut = h('div', 'stack');
+        fbOut.style.marginTop = '12px';
+        fbOut.appendChild(h('h2', '', 'الشكاوي والاقتراحات'));
+        var fbList = h('div', 'stack');
+        fbList.appendChild(h('p', 'muted', 'بنجيب الرسائل…'));
+        fbOut.appendChild(fbList);
+        root.appendChild(fbOut);
+        sbFetch('rpc/lina_feedback_list', { method: 'POST', body: {} }).then(function (res) {
+            fbList.innerHTML = '';
+            var rows = res.ok && Array.isArray(res.data) ? res.data : [];
+            if (!rows.length) { fbList.appendChild(h('p', 'muted', 'مفيش رسائل لسه.')); return; }
+            rows.forEach(function (f) {
+                var c = h('div', 'card stack');
+                var head = h('div', 'row row-wrap');
+                head.appendChild(h('b', '', f.kind === 'suggestion' ? 'اقتراح' : 'شكوى'));
+                head.appendChild(h('span', 'badge', (f.created_at || '').slice(0, 16).replace('T', ' ')));
+                c.appendChild(head);
+                c.appendChild(h('p', '', f.message));
+                c.appendChild(h('div', 'item-sub', [f.user_name, f.contact, f.page].filter(Boolean).join(' · ')));
+                fbList.appendChild(c);
+            });
+        });
 
         var out = h('div', 'stack');
         out.style.marginTop = '12px';
@@ -3217,16 +3424,32 @@
         deferredPrompt = e;
     });
 
+    function installHintOff() {
+        try { return localStorage.getItem('lina.installHint') === 'off'; } catch (e) { return false; }
+    }
+
     function syncInstallFab(app) {
         var old = document.getElementById('installFab');
         if (old) old.parentNode.removeChild(old);
-        if (isStandalone() || document.body.classList.contains('has-docbar')) return;
-        var b = h('button', 'install-fab', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق');
-        b.id = 'installFab';
+        var path = (location.hash || '#/').replace(/^#/, '');
+        if (isStandalone() || installHintOff() || document.body.classList.contains('has-docbar')) return;
+        if (path !== '/' && path !== '') return;
+        var bar = h('div', 'install-hint');
+        bar.id = 'installFab';
+        var b = h('button', 'install-hint-btn', lang() === 'en' ? 'Install Lina' : 'ثبّت Lina');
         b.type = 'button';
         b.addEventListener('click', doInstall);
+        bar.appendChild(b);
+        var close = h('button', 'install-hint-x', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', lang() === 'en' ? 'Hide' : 'خبي');
+        close.addEventListener('click', function () {
+            try { localStorage.setItem('lina.installHint', 'off'); } catch (e) {}
+            if (bar.parentNode) bar.parentNode.removeChild(bar);
+        });
+        bar.appendChild(close);
         var anchor = app.children[1] || null;
-        app.insertBefore(b, anchor);
+        app.insertBefore(bar, anchor);
     }
 
     window.addEventListener('appinstalled', function () {

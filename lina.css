@@ -593,21 +593,38 @@ html[data-theme="bride"] .hero { background: linear-gradient(150deg, #ffffff 0%,
 html[data-theme="groom"] .doc .doc-role { background: #14130c; color: #ffd60a; }
 html[data-theme="bride"] .doc .doc-role { background: #ffe3ec; color: #c0305f; }
 
-/* زرار تثبيت التطبيق: ظاهر في كل الصفحات طول ما التطبيق مش متثبت */
-.install-fab {
-    display: block;
-    width: 100%;
-    margin: 0 0 10px;
-    border-radius: 14px;
-    padding: 9px 14px;
-    font-size: 13px;
-    background: #ffffff;
-    color: #c0305f;
-    font-weight: 700;
-    border: 1px solid rgba(0, 0, 0, .08);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .06);
+/* تلميح تثبيت التطبيق: سطر رقيق مرة واحدة في الرئيسية، وبيتقفل */
+.install-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: transparent;
+    border: 1px dashed rgba(0, 0, 0, .18);
 }
-@media print { .install-fab { display: none !important; } }
+.install-hint-btn {
+    flex: 1;
+    text-align: start;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: underline;
+}
+.install-hint-x {
+    background: transparent;
+    border: 0;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 4px;
+    color: inherit;
+    opacity: .55;
+}
+@media print { .install-hint { display: none !important; } }
 
 /* شريط أدوات القايمة: تحميل PDF وطباعة وحفظ، ثابت تحت */
 .doc-bar {
