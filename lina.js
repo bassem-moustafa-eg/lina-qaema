@@ -1127,7 +1127,23 @@
         root.appendChild(actions);
     };
 
+    function formatDeedDate(iso, wantDay) {
+        if (!iso) return '';
+        var d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return iso;
+        var locale = lang() === 'en' ? 'en-GB' : 'ar-EG';
+        if (wantDay) return d.toLocaleDateString(locale, { weekday: 'long' });
+        return d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
     function deedPreview(data, values) {
+        var vars = {};
+        for (var vk in values) if (Object.prototype.hasOwnProperty.call(values, vk)) vars[vk] = values[vk];
+        if (vars.issue_date) {
+            vars.issue_date_day = formatDeedDate(vars.issue_date, true);
+            vars.issue_date = formatDeedDate(vars.issue_date, false);
+        }
+        values = vars;
         var doc = h('div', 'doc');
         doc.appendChild(h('h2', '', lang() === 'en' ? (data.document.title_en || 'List of movables') : (data.document.title_ar || 'قائمة المنقولات')));
         if (data.document.subtitle_ar || data.document.subtitle_en) {
