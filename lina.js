@@ -2263,6 +2263,25 @@
                         if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
                         main.appendChild(sub);
                         pc.appendChild(main);
+                        var pacts = h('div', 'row row-wrap');
+                        var editP = h('button', 'btn btn-ghost btn-sm', t('edit'));
+                        editP.type = 'button';
+                        editP.addEventListener('click', function () { openProductForm(shop.id, pr); });
+                        pacts.appendChild(editP);
+                        var delP = h('button', 'btn btn-ghost btn-sm', t('remove'));
+                        delP.type = 'button';
+                        delP.addEventListener('click', function () {
+                            if (!confirm(lang() === 'en' ? 'Delete this product?' : 'تحذف المنتج ده؟')) return;
+                            delP.disabled = true;
+                            deleteShopProduct(pr.id).then(function (res) {
+                                delP.disabled = false;
+                                if (!res.ok) { toast('مش قادر أحذف المنتج دلوقتي. جرّب تاني.'); return; }
+                                toast(t('deleted'));
+                                render();
+                            });
+                        });
+                        pacts.appendChild(delP);
+                        pc.appendChild(pacts);
                         list.appendChild(pc);
                     });
                 } else {
