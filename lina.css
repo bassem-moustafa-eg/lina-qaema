@@ -475,3 +475,5 @@ h2 { font-size: 18px; line-height: 1.4; }
     .money-row { gap: 6px; }
     .money-box { padding: 10px 6px; }
 }
+.chips { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
+.chips::before, .chips::after { display: none; }
