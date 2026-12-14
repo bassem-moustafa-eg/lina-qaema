@@ -1,0 +1,1432 @@
+/* لينا — تطبيق قايمة تجهيز الجواز
+   كود جديد بالكامل (vanilla JS، من غير build). بيشتغل أوفلاين وبيزامن لما يبقى فيه حساب. */
+(function () {
+    'use strict';
+
+    var SUPABASE_URL = 'https://avscreodkuvxhujsynmr.supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_sQX40u4OcPvBwTkOqsFeuQ_E5Y14SeZ';
+    var ADMIN_EMAIL = 'bassemmoustafa44@gmail.com';
+    var KEY = 'lina.app.v2';
+    var TOKEN_KEY = 'sb-avscreodkuvxhujsynmr-auth-token';
+
+    /* ---------------- i18n ---------------- */
+
+    var STR = {
+        ar: {
+            app: 'لينا',
+            tagline: 'قايمة تجهيز الجواز لك ولشريكك في مكان واحد',
+            home: 'الرئيسية', doc: 'المنقولات', journey: 'رحلتنا', market: 'التجار', settings: 'الإعدادات',
+            budget: 'الميزانية', paid: 'اتدفع', left: 'فاضل',
+            addItem: 'ضيف بند', items: 'بند', noItems: 'مفيش بنود لسه. ابدأ ببند واحد.',
+            all: 'الكل', name: 'الاسم', phone: 'رقم الموبايل', accountType: 'نوع الحساب',
+            groom: 'عريس', bride: 'عروسة', merchant: 'تاجر',
+            partnerName: 'اسم الشريك (اختياري)', weddingDate: 'تاريخ الجواز (اختياري)',
+            start: 'يلا نبدأ', save: 'حفظ', cancel: 'إلغاء', close: 'تمام', edit: 'تعديل', remove: 'حذف',
+            itemName: 'اسم البند', category: 'القسم', qty: 'العدد', price: 'السعر', who: 'المسؤول',
+            paidFlag: 'اتدفع', priority: 'أساسي', note: 'ملاحظات',
+            invoice: 'الفاتورة', invoiceAdd: 'ارفع فاتورة', invoiceChange: 'تغيير الفاتورة', invoiceNone: 'مفيش فاتورة',
+            warranty: 'الضمان', warrantyYears: 'سنين الضمان', warrantyPlace: 'مكان الضمان',
+            history: 'سجل تغيير السعر', noHistory: 'مفيش تغييرات في السعر',
+            priceChanged: 'السعر اتغيّر من {from} لـ {to}',
+            profile: 'بياناتي', theme: 'الثيم', language: 'اللغة',
+            themeDark: 'ليلي', themeBride: 'وردي', themeGroom: 'أسود وأصفر', themeLight: 'نهاري',
+            partner: 'الشريك', addPartner: 'إضافة شريك', inviteCode: 'كود الدعوة',
+            shareWhatsapp: 'ابعت الكود على واتساب', copyCode: 'انسخ الكود',
+            partnerPending: 'الكود جاهز، ابعته لشريكك.',
+            settingsTitle: 'الإعدادات', account: 'الحساب', signIn: 'تسجيل الدخول', signOut: 'خروج',
+            email: 'الإيميل', password: 'الباسورد', signUp: 'حساب جديد',
+            admin: 'لوحة التحكم', adminOnly: 'الصفحة دي لصاحب التطبيق بس.',
+            merchantsTitle: 'تجار ومحلات', merchantEmpty: 'مفيش منتجات لسه.',
+            addProduct: 'ضيف منتج', productName: 'اسم المنتج', delivery: 'التوصيل', discount: 'الخصم',
+            images: 'صور', saveProduct: 'حفظ المنتج',
+            docTitle: 'قائمة المنقولات', docFullName: 'الاسم بالكامل', docId: 'رقم البطاقة',
+            docGroomId: 'بطاقة العريس', docBrideId: 'بطاقة العروسة',
+            docUpload: 'ارفع صورة البطاقة', docCamera: 'صوّر البطاقة',
+            downloadPdf: 'تحميل PDF', print: 'طباعة',
+            preparing: 'بنجهّز الملف…', pdfDone: 'الملف اتنزّل ({n} صفحة)',
+            total: 'الإجمالي', totalWords: 'الإجمالي كتابةً', date: 'التاريخ',
+            exported: 'اتنزّل', install: 'ثبّت لينا', installed: 'التطبيق مثبّت',
+            required: 'اكتب الاسم الأول.', phoneBad: 'رقم الموبايل لازم أرقام من ٨ لـ ١٥.',
+            saved: 'اتحفظ', deleted: 'اتحذف', itemSaved: 'البند اتحفظ',
+            journeyTitle: 'رحلتنا مبتنتهيش بالجواز',
+            journeySub: 'بعد الجواز: شهر العسل، خروجات، متابعة حمل، ولادة، مستلزمات البيبي، وحضانات.',
+            officialLink: 'اللينك الرسمي', call: 'اتصال', phoneUnknown: 'الرقم غير متأكد',
+            backup: 'نسخة احتياطية', exportData: 'نزّل نسخة من بياناتي', importData: 'استرجع نسخة',
+            yes: 'أيوه', no: 'لأ'
+        },
+        en: {
+            app: 'Lina',
+            tagline: 'Your wedding preparation list, in one place',
+            home: 'Home', doc: 'Deed', journey: 'Our journey', market: 'Vendors', settings: 'Settings',
+            budget: 'Budget', paid: 'Paid', left: 'Left',
+            addItem: 'Add item', items: 'items', noItems: 'No items yet. Start with one.',
+            all: 'All', name: 'Name', phone: 'Mobile number', accountType: 'Account type',
+            groom: 'Groom', bride: 'Bride', merchant: 'Merchant',
+            partnerName: 'Partner name (optional)', weddingDate: 'Wedding date (optional)',
+            start: 'Let\'s start', save: 'Save', cancel: 'Cancel', close: 'Done', edit: 'Edit', remove: 'Delete',
+            itemName: 'Item name', category: 'Category', qty: 'Qty', price: 'Price', who: 'Owner',
+            paidFlag: 'Paid', priority: 'Essential', note: 'Notes',
+            invoice: 'Invoice', invoiceAdd: 'Attach invoice', invoiceChange: 'Change invoice', invoiceNone: 'No invoice',
+            warranty: 'Warranty', warrantyYears: 'Warranty years', warrantyPlace: 'Warranty place',
+            history: 'Price history', noHistory: 'No price changes',
+            priceChanged: 'Price changed from {from} to {to}',
+            profile: 'My details', theme: 'Theme', language: 'Language',
+            themeDark: 'Night', themeBride: 'Pink', themeGroom: 'Black & yellow', themeLight: 'Day',
+            partner: 'Partner', addPartner: 'Add partner', inviteCode: 'Invite code',
+            shareWhatsapp: 'Send the code on WhatsApp', copyCode: 'Copy code',
+            partnerPending: 'The code is ready, send it to your partner.',
+            settingsTitle: 'Settings', account: 'Account', signIn: 'Sign in', signOut: 'Sign out',
+            email: 'Email', password: 'Password', signUp: 'Create account',
+            admin: 'Admin panel', adminOnly: 'This page is for the app owner only.',
+            merchantsTitle: 'Vendors & shops', merchantEmpty: 'No products yet.',
+            addProduct: 'Add product', productName: 'Product name', delivery: 'Delivery', discount: 'Discount',
+            images: 'Photos', saveProduct: 'Save product',
+            docTitle: 'Marriage property deed', docFullName: 'Full name', docId: 'ID number',
+            docGroomId: 'Groom ID', docBrideId: 'Bride ID',
+            docUpload: 'Upload ID photo', docCamera: 'Take ID photo',
+            downloadPdf: 'Download PDF', print: 'Print',
+            preparing: 'Preparing the file…', pdfDone: 'Downloaded ({n} pages)',
+            total: 'Total', totalWords: 'Total in words', date: 'Date',
+            exported: 'Downloaded', install: 'Install Lina', installed: 'App installed',
+            required: 'Write your first name.', phoneBad: 'Phone must be 8 to 15 digits.',
+            saved: 'Saved', deleted: 'Deleted', itemSaved: 'Item saved',
+            journeyTitle: 'Our journey does not end at the wedding',
+            journeySub: 'After the wedding: honeymoon, outings, pregnancy checkups, delivery, baby supplies, nurseries.',
+            officialLink: 'Official link', call: 'Call', phoneUnknown: 'Number not confirmed',
+            backup: 'Backup', exportData: 'Download my data', importData: 'Restore a backup',
+            yes: 'Yes', no: 'No'
+        }
+    };
+
+    var CATS = [
+        { id: 'appliances', ar: 'أجهزة كهربائية', en: 'Appliances' },
+        { id: 'kitchen', ar: 'مطبخ وسفرة', en: 'Kitchen & dining' },
+        { id: 'bedroom', ar: 'غرفة نوم', en: 'Bedroom' },
+        { id: 'salon', ar: 'صالون واستقبال', en: 'Living room' },
+        { id: 'textiles', ar: 'سجاد وستائر', en: 'Rugs & curtains' },
+        { id: 'gold', ar: 'شبكة ودهب', en: 'Gold' },
+        { id: 'clothes', ar: 'ملابس وأحذية', en: 'Clothes' },
+        { id: 'other', ar: 'مستلزمات تانية', en: 'Other' }
+    ];
+
+    /* ---------------- state ---------------- */
+
+    function defaults() {
+        return {
+            v: 2,
+            profile: null,
+            budget: 500000,
+            items: [],
+            products: [],
+            merchant: null,
+            settings: { theme: 'dark', lang: 'ar' }
+        };
+    }
+
+    var S = load();
+
+    function load() {
+        try {
+            var raw = localStorage.getItem(KEY);
+            if (!raw) {
+                // migrate from the old platform profile if present
+                var legacy = JSON.parse(localStorage.getItem('lina.profile.v1') || 'null');
+                var fresh = defaults();
+                if (legacy && legacy.name) {
+                    fresh.profile = {
+                        name: legacy.name,
+                        phone: legacy.phone || '',
+                        accountType: legacy.accountType || 'groom',
+                        partnerName: legacy.partnerName || '',
+                        weddingDate: legacy.weddingDate || '',
+                        idNumber: ''
+                    };
+                }
+                return fresh;
+            }
+            var parsed = JSON.parse(raw);
+            var base = defaults();
+            base.profile = parsed.profile || null;
+            base.budget = parsed.budget || 500000;
+            base.items = parsed.items || [];
+            base.products = parsed.products || [];
+            base.merchant = parsed.merchant || null;
+            base.settings = parsed.settings || base.settings;
+            return base;
+        } catch (e) {
+            return defaults();
+        }
+    }
+
+    function save() {
+        try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('مش قادر أحفظ'); }
+    }
+
+    function lang() { return S.settings.lang === 'en' ? 'en' : 'ar'; }
+    function t(key) {
+        var pack = STR[lang()] || STR.ar;
+        return pack[key] != null ? pack[key] : (STR.ar[key] || key);
+    }
+    function catName(id) {
+        for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i][lang()];
+        return id;
+    }
+    function isRTL() { return lang() === 'ar'; }
+
+    /* ---------------- helpers ---------------- */
+
+    function uid() {
+        return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+    function money(n) {
+        var v = Number(n) || 0;
+        return v.toLocaleString(lang() === 'en' ? 'en-US' : 'ar-EG', { maximumFractionDigits: 0 });
+    }
+    function cur() { return lang() === 'en' ? 'EGP' : 'ج.م'; }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function $(sel, root) { return (root || document).querySelector(sel); }
+    function h(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    }
+    function svg(path) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var s = document.createElementNS(ns, 'svg');
+        s.setAttribute('viewBox', '0 0 24 24');
+        s.setAttribute('aria-hidden', 'true');
+        var p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', path);
+        s.appendChild(p);
+        return s;
+    }
+    var ICON = {
+        home: 'M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z',
+        doc: 'M6 2h8l4 4v16H6zM14 2v4h4',
+        journey: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z',
+        market: 'M4 7h16l-1.5 12h-13zM9 7V5a3 3 0 016 0v2',
+        settings: 'M12 8a4 4 0 100 8 4 4 0 000-8zm9 4l-2 .5-.6 1.4 1.2 1.7-1.6 1.6-1.7-1.2-1.4.6L15 19h-2l-.5-2-1.4-.6-1.7 1.2L7.8 16l1.2-1.7-.6-1.4L6 12v-2l2-.5.6-1.4L7.4 6.4 9 4.8l1.7 1.2 1.4-.6L13 3h2l.5 2 1.4.6 1.7-1.2 1.6 1.6-1.2 1.7.6 1.4L21 10z',
+        plus: 'M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
+        back: 'M10 6l-6 6 6 6V6zm10 0l-6 6 6 6V6z'
+    };
+
+    function toast(text) {
+        var el = h('div', 'toast', text);
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3000);
+    }
+
+    function openSheet(title, build) {
+        var back = h('div', 'sheet-back');
+        var sheet = h('div', 'sheet');
+        var head = h('div', 'sheet-head');
+        head.appendChild(h('h2', '', title));
+        var close = h('button', 'icon-btn', t('close'));
+        close.type = 'button';
+        close.addEventListener('click', function () { back.remove(); });
+        head.appendChild(close);
+        sheet.appendChild(head);
+        build(sheet, function () { back.remove(); });
+        back.appendChild(sheet);
+        back.addEventListener('click', function (e) { if (e.target === back) back.remove(); });
+        document.getElementById('overlay-root').appendChild(back);
+        return back;
+    }
+
+    function applyTheme() {
+        document.documentElement.setAttribute('data-theme', S.settings.theme || 'dark');
+        document.documentElement.setAttribute('lang', lang());
+        document.documentElement.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
+    }
+
+    /* ---------------- totals ---------------- */
+
+    function totals() {
+        var budget = Number(S.budget) || 0;
+        var total = 0, paid = 0;
+        for (var i = 0; i < S.items.length; i++) {
+            var it = S.items[i];
+            var line = (Number(it.price) || 0) * (Number(it.qty) || 1);
+            total += line;
+            if (it.paid) paid += line;
+        }
+        return { budget: budget, total: total, paid: paid, left: budget - total };
+    }
+
+    /* ---------------- router ---------------- */
+
+    var routes = {};
+
+    function go(hash) {
+        if (location.hash === hash) render();
+        else location.hash = hash;
+    }
+
+    function render() {
+        applyTheme();
+        var path = (location.hash || '#/').replace(/^#/, '');
+        if (!S.profile && path !== '/start') path = '/start';
+        if (S.profile && path === '/start') path = '/';
+        var parts = path.split('/').filter(Boolean);
+        var root = parts[0] || '';
+        var view = routes[root] || routes[''];
+        var app = document.getElementById('app');
+        app.innerHTML = '';
+        var nav = h('div', 'nav');
+        [['', 'home'], ['doc', 'doc'], ['journey', 'journey'], ['market', 'market'], ['settings', 'settings']].forEach(function (pair) {
+            var a = h('a');
+            a.href = '#/' + pair[0];
+            a.appendChild(svg(ICON[pair[1]]));
+            a.appendChild(h('span', '', t(pair[1])));
+            if (root === pair[0]) a.className = 'is-on';
+            nav.appendChild(a);
+        });
+        view(app, parts.slice(1));
+        if (path !== '/start') app.appendChild(nav);
+    }
+
+    window.addEventListener('hashchange', render);
+
+    /* ---------------- start (onboarding) ---------------- */
+
+    routes['start'] = function (root) {
+        var card = h('div', 'card stack');
+        card.style.marginTop = '40px';
+        card.appendChild(h('h1', '', lang() === 'en' ? 'Welcome to Lina' : 'أهلاً بيك في لينا'));
+        card.appendChild(h('p', 'muted', t('tagline')));
+
+        var accountType = 'groom';
+        var seg = h('div', 'seg');
+        ['groom', 'bride', 'merchant'].forEach(function (key) {
+            var b = h('button', accountType === key ? 'is-on' : '', t(key));
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                accountType = key;
+                Array.prototype.forEach.call(seg.children, function (c) { c.className = c === b ? 'is-on' : ''; });
+                weddingWrap.style.display = key === 'merchant' ? 'none' : '';
+            });
+            seg.appendChild(b);
+        });
+        card.appendChild(field(t('accountType'), seg));
+
+        var nameInput = textInput(t('name'), 'text', lang() === 'en' ? 'Your name' : 'اكتب اسمك');
+        var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
+        var partnerInput = textInput(t('partnerName'), 'text', lang() === 'en' ? 'Partner name' : 'اسم الطرف التاني');
+        var dateInput = textInput(t('weddingDate'), 'date', '');
+        var weddingWrap = h('div', 'stack');
+        weddingWrap.appendChild(partnerInput.wrap);
+        weddingWrap.appendChild(dateInput.wrap);
+
+        var err = h('p', 'error', '');
+        var btn = h('button', 'btn btn-wide', t('start'));
+        btn.type = 'button';
+        btn.addEventListener('click', function () {
+            err.textContent = '';
+            var name = nameInput.input.value.trim();
+            var phone = phoneInput.input.value.trim().replace(/[\s\-()]/g, '');
+            if (name.length < 2) { nameInput.input.className = 'input bad'; err.textContent = t('required'); return; }
+            if (!/^[0-9]{8,15}$/.test(phone.replace(/^\+/, ''))) { phoneInput.input.className = 'input bad'; err.textContent = t('phoneBad'); return; }
+            S.profile = {
+                name: name,
+                phone: phone,
+                accountType: accountType,
+                partnerName: accountType === 'merchant' ? '' : partnerInput.input.value.trim(),
+                weddingDate: accountType === 'merchant' ? '' : dateInput.input.value,
+                idNumber: ''
+            };
+            if (accountType === 'merchant' && !S.merchant) S.merchant = { name: name, phone: phone, type: 'furniture', products: [] };
+            save();
+            toast((lang() === 'en' ? 'Welcome ' : 'أهلاً ') + name);
+            go('#/');
+        });
+
+        card.appendChild(nameInput.wrap);
+        card.appendChild(phoneInput.wrap);
+        card.appendChild(weddingWrap);
+        card.appendChild(err);
+        card.appendChild(btn);
+        root.appendChild(card);
+    };
+
+    function field(labelText, node) {
+        var wrap = h('div', 'field');
+        wrap.appendChild(h('div', 'label', labelText));
+        wrap.appendChild(node);
+        return wrap;
+    }
+
+    function textInput(labelText, type, placeholder) {
+        var wrap = h('div', 'field');
+        wrap.appendChild(h('div', 'label', labelText));
+        var input = h('input', 'input');
+        input.type = type;
+        input.placeholder = placeholder || '';
+        if (type === 'tel') input.inputMode = 'tel';
+        wrap.appendChild(input);
+        return { wrap: wrap, input: input };
+    }
+
+    /* ---------------- home ---------------- */
+
+    var activeCat = 'all';
+
+    routes[''] = function (root) {
+        var p = S.profile;
+        var tot = totals();
+
+        var hero = h('div', 'hero');
+        var top = h('div', 'hero-top');
+        top.appendChild(h('div', 'avatar', (p.name || 'ل').trim().charAt(0)));
+        var who = h('div');
+        who.appendChild(h('div', 'hero-name', p.name));
+        who.appendChild(h('div', 'hero-meta', p.phone || ''));
+        var meta = h('div', 'tiny');
+        var bits = [t(p.accountType || 'groom')];
+        if (p.weddingDate) bits.push(p.weddingDate);
+        meta.textContent = bits.join(' · ');
+        who.appendChild(meta);
+        top.appendChild(who);
+        var spacer = h('div', 'spacer');
+        top.appendChild(spacer);
+        var profBtn = h('button', 'icon-btn');
+        profBtn.type = 'button';
+        profBtn.appendChild(svg(ICON.settings));
+        profBtn.addEventListener('click', function () { openProfile(); });
+        top.appendChild(profBtn);
+        hero.appendChild(top);
+
+        var boxes = h('div', 'money-row');
+        [['budget', tot.budget], ['paid', tot.paid], ['left', tot.left]].forEach(function (pair) {
+            var box = h('div', 'money-box');
+            box.appendChild(h('span', '', t(pair[0])));
+            box.appendChild(h('b', '', money(pair[1]) + ' ' + cur()));
+            boxes.appendChild(box);
+        });
+        hero.appendChild(boxes);
+
+        var bar = h('div', 'progress');
+        var fill = h('i');
+        fill.style.width = Math.min(100, tot.budget > 0 ? Math.round(tot.paid / tot.budget * 100) : 0) + '%';
+        bar.appendChild(fill);
+        hero.appendChild(bar);
+        hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'Total list: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
+        root.appendChild(hero);
+
+        var actions = h('div', 'row row-wrap');
+        actions.style.margin = '14px 0 6px';
+        var add = h('button', 'btn');
+        add.type = 'button';
+        add.appendChild(svg(ICON.plus));
+        add.appendChild(h('span', '', t('addItem')));
+        add.addEventListener('click', function () { openItem(null); });
+        actions.appendChild(add);
+        var docBtn = h('button', 'btn btn-ghost');
+        docBtn.type = 'button';
+        docBtn.textContent = t('docTitle');
+        docBtn.addEventListener('click', function () { go('#/doc'); });
+        actions.appendChild(docBtn);
+        root.appendChild(actions);
+
+        var chips = h('div', 'chips');
+        var allChip = h('button', 'chip' + (activeCat === 'all' ? ' is-on' : ''), t('all'));
+        allChip.type = 'button';
+        allChip.addEventListener('click', function () { activeCat = 'all'; render(); });
+        chips.appendChild(allChip);
+        CATS.forEach(function (c) {
+            var chip = h('button', 'chip' + (activeCat === c.id ? ' is-on' : ''), c[lang()]);
+            chip.type = 'button';
+            chip.addEventListener('click', function () { activeCat = c.id; render(); });
+            chips.appendChild(chip);
+        });
+        root.appendChild(chips);
+
+        var shown = S.items.filter(function (it) { return activeCat === 'all' || it.cat === activeCat; });
+        if (!shown.length) {
+            root.appendChild(h('div', 'empty', t('noItems')));
+            return;
+        }
+        CATS.forEach(function (c) {
+            var group = shown.filter(function (it) { return it.cat === c.id; });
+            if (!group.length) return;
+            root.appendChild(h('div', 'cat-title', c[lang()]));
+            group.forEach(function (it) { root.appendChild(itemRow(it)); });
+        });
+    };
+
+    function itemRow(it) {
+        var row = h('div', 'item');
+        var main = h('div', 'item-main');
+        var name = h('div', 'item-name', it.name);
+        if (it.priority) name.appendChild(h('span', 'badge warn', t('priority')));
+        main.appendChild(name);
+        var sub = h('div', 'item-sub');
+        sub.appendChild(h('span', '', t('qty') + ': ' + (it.qty || 1)));
+        if (it.who) sub.appendChild(h('span', '', it.who));
+        if (it.invoice) sub.appendChild(h('span', '', '📎 ' + t('invoice')));
+        if (it.warranty && (it.warranty.years || it.warranty.place)) sub.appendChild(h('span', '', '🛡 ' + (it.warranty.years ? it.warranty.years + ' ' + (lang() === 'en' ? 'y' : 'سنة') : '') + (it.warranty.place ? ' · ' + it.warranty.place : '')));
+        if (it.history && it.history.length) sub.appendChild(h('span', 'badge', '↕ ' + it.history.length));
+        main.appendChild(sub);
+        row.appendChild(main);
+        var price = h('div', 'item-price', it.price ? money(it.price) : '—');
+        row.appendChild(price);
+        if (it.paid) row.appendChild(h('span', 'badge ok', t('paidFlag')));
+        row.addEventListener('click', function () { openItem(it.id); });
+        return row;
+    }
+
+    /* ---------------- item editor ---------------- */
+
+    function openItem(id) {
+        var existing = null;
+        for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) existing = S.items[i];
+        var draft = existing ? JSON.parse(JSON.stringify(existing)) : {
+            id: uid(), name: '', cat: activeCat === 'all' ? 'other' : activeCat, qty: 1, price: 0,
+            who: '', paid: false, priority: false, note: '', invoice: null, warranty: { years: '', place: '' }, history: []
+        };
+
+        openSheet(existing ? t('edit') : t('addItem'), function (sheet, close) {
+            var nameInput = textInput(t('itemName'), 'text', '');
+            nameInput.input.value = draft.name;
+            sheet.appendChild(nameInput.wrap);
+
+            var catSel = h('select', 'select');
+            CATS.forEach(function (c) {
+                var o = h('option', '', c[lang()]);
+                o.value = c.id;
+                if (draft.cat === c.id) o.selected = true;
+                catSel.appendChild(o);
+            });
+            sheet.appendChild(field(t('category'), catSel));
+
+            var row1 = h('div', 'row');
+            var qtyInput = textInput(t('qty'), 'number', '1');
+            qtyInput.input.value = draft.qty || 1;
+            var priceInput = textInput(t('price'), 'number', '0');
+            priceInput.input.value = draft.price || '';
+            row1.appendChild(qtyInput.wrap);
+            row1.appendChild(priceInput.wrap);
+            sheet.appendChild(row1);
+
+            var whoInput = textInput(t('who'), 'text', '');
+            whoInput.input.value = draft.who || '';
+            sheet.appendChild(whoInput.wrap);
+
+            var paidWrap = h('label', 'row');
+            var paidBox = h('input');
+            paidBox.type = 'checkbox';
+            paidBox.checked = !!draft.paid;
+            paidWrap.appendChild(paidBox);
+            paidWrap.appendChild(h('span', '', t('paidFlag')));
+            sheet.appendChild(paidWrap);
+
+            var prioWrap = h('label', 'row');
+            var prioBox = h('input');
+            prioBox.type = 'checkbox';
+            prioBox.checked = !!draft.priority;
+            prioWrap.appendChild(prioBox);
+            prioWrap.appendChild(h('span', '', t('priority')));
+            sheet.appendChild(prioWrap);
+
+            var wy = textInput(t('warrantyYears'), 'number', '');
+            wy.input.value = draft.warranty && draft.warranty.years || '';
+            var wp = textInput(t('warrantyPlace'), 'text', '');
+            wp.input.value = draft.warranty && draft.warranty.place || '';
+            var war = h('div', 'row');
+            war.appendChild(wy.wrap);
+            war.appendChild(wp.wrap);
+            sheet.appendChild(field(t('warranty'), war));
+
+            var invRow = h('div', 'row');
+            var invBtn = h('button', 'btn btn-soft btn-sm', draft.invoice ? t('invoiceChange') : t('invoiceAdd'));
+            invBtn.type = 'button';
+            var fileInput = h('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*,application/pdf';
+            fileInput.style.display = 'none';
+            fileInput.addEventListener('change', function () {
+                var f = fileInput.files && fileInput.files[0];
+                if (!f) return;
+                if (f.size > 3 * 1024 * 1024) { toast(lang() === 'en' ? 'File is bigger than 3MB' : 'الملف أكبر من ٣ ميجا'); return; }
+                var reader = new FileReader();
+                reader.onload = function () {
+                    draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
+                    invBtn.textContent = t('invoiceChange');
+                    toast(t('saved'));
+                };
+                reader.readAsDataURL(f);
+            });
+            invBtn.addEventListener('click', function () { fileInput.click(); });
+            invRow.appendChild(invBtn);
+            invRow.appendChild(fileInput);
+            if (draft.invoice) {
+                var rm = h('button', 'btn btn-ghost btn-sm', t('remove'));
+                rm.type = 'button';
+                rm.addEventListener('click', function () { draft.invoice = null; invBtn.textContent = t('invoiceAdd'); rm.remove(); });
+                invRow.appendChild(rm);
+            }
+            sheet.appendChild(field(t('invoice'), invRow));
+
+            if (draft.history && draft.history.length) {
+                var hist = h('div', 'stack');
+                hist.appendChild(h('h3', '', t('history')));
+                draft.history.slice().reverse().forEach(function (ev) {
+                    hist.appendChild(h('div', 'kv', t('priceChanged').replace('{from}', money(ev.from)).replace('{to}', money(ev.to)) + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG')));
+                });
+                sheet.appendChild(hist);
+            }
+
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+
+            var saveBtn = h('button', 'btn btn-wide', t('save'));
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+                var name = nameInput.input.value.trim();
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                var newPrice = Number(priceInput.input.value) || 0;
+                if (existing && Number(existing.price) !== newPrice) {
+                    draft.history = (draft.history || []).concat([{ at: new Date().toISOString(), from: Number(existing.price) || 0, to: newPrice }]);
+                }
+                draft.name = name;
+                draft.cat = catSel.value;
+                draft.qty = Number(qtyInput.input.value) || 1;
+                draft.price = newPrice;
+                draft.who = whoInput.input.value.trim();
+                draft.paid = paidBox.checked;
+                draft.priority = prioBox.checked;
+                draft.warranty = { years: wy.input.value, place: wp.input.value.trim() };
+
+                if (existing) {
+                    for (var i = 0; i < S.items.length; i++) if (S.items[i].id === existing.id) S.items[i] = draft;
+                } else {
+                    S.items.push(draft);
+                }
+                save();
+                close();
+                toast(t('itemSaved'));
+                render();
+            });
+            sheet.appendChild(saveBtn);
+
+            if (existing) {
+                var del = h('button', 'btn btn-danger btn-wide', t('remove'));
+                del.type = 'button';
+                del.addEventListener('click', function () {
+                    S.items = S.items.filter(function (x) { return x.id !== existing.id; });
+                    save();
+                    close();
+                    toast(t('deleted'));
+                    render();
+                });
+                sheet.appendChild(del);
+            }
+        });
+    }
+
+    /* ---------------- profile sheet ---------------- */
+
+    function openProfile() {
+        var p = S.profile;
+        openSheet(t('profile'), function (sheet, close) {
+            var nameInput = textInput(t('name'), 'text', '');
+            nameInput.input.value = p.name || '';
+            var phoneInput = textInput(t('phone'), 'tel', '');
+            phoneInput.input.value = p.phone || '';
+            var idInput = textInput(t('docId'), 'text', '');
+            idInput.input.value = p.idNumber || '';
+            sheet.appendChild(nameInput.wrap);
+            sheet.appendChild(phoneInput.wrap);
+            sheet.appendChild(idInput.wrap);
+
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+            var saveBtn = h('button', 'btn btn-wide', t('save'));
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+                var name = nameInput.input.value.trim();
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                p.name = name;
+                p.phone = phoneInput.input.value.trim();
+                p.idNumber = idInput.input.value.trim();
+                save();
+                close();
+                toast(t('saved'));
+                render();
+            });
+            sheet.appendChild(saveBtn);
+        });
+    }
+
+    /* ---------------- settings ---------------- */
+
+    routes['settings'] = function (root) {
+        var p = S.profile;
+        root.appendChild(h('h1', '', t('settingsTitle')));
+
+        var who = h('div', 'card stack');
+        var top = h('div', 'row');
+        top.appendChild(h('div', 'avatar', (p.name || 'ل').charAt(0)));
+        var info = h('div');
+        info.appendChild(h('div', 'hero-name', p.name));
+        info.appendChild(h('div', 'hero-meta', p.phone || ''));
+        top.appendChild(info);
+        who.appendChild(top);
+        var editBtn = h('button', 'btn btn-soft btn-sm', t('edit'));
+        editBtn.type = 'button';
+        editBtn.addEventListener('click', function () { openProfile(); });
+        who.appendChild(editBtn);
+        root.appendChild(who);
+
+        var themeCard = h('div', 'card stack');
+        themeCard.appendChild(h('h2', '', t('theme')));
+        var sw = h('div', 'swatches');
+        [
+            { id: 'dark', label: t('themeDark'), colors: ['#04060f', '#38e1ff'] },
+            { id: 'bride', label: t('themeBride'), colors: ['#ff8fb8', '#ff5c8a'] },
+            { id: 'groom', label: t('themeGroom'), colors: ['#0a0a0a', '#ffd60a'] },
+            { id: 'light', label: t('themeLight'), colors: ['#f4f6fb', '#1f7bff'] }
+        ].forEach(function (th) {
+            var b = h('button', 'swatch' + (S.settings.theme === th.id ? ' is-on' : ''));
+            b.type = 'button';
+            b.title = th.label;
+            b.setAttribute('aria-label', th.label);
+            b.style.background = 'linear-gradient(135deg, ' + th.colors[0] + ' 50%, ' + th.colors[1] + ' 50%)';
+            b.addEventListener('click', function () {
+                S.settings.theme = th.id;
+                save();
+                render();
+                toast(th.label);
+            });
+            sw.appendChild(b);
+        });
+        themeCard.appendChild(sw);
+        root.appendChild(themeCard);
+
+        var langCard = h('div', 'card stack');
+        langCard.appendChild(h('h2', '', t('language')));
+        var lseg = h('div', 'seg');
+        [['ar', 'العربية'], ['en', 'English']].forEach(function (pair) {
+            var b = h('button', S.settings.lang === pair[0] ? 'is-on' : '', pair[1]);
+            b.type = 'button';
+            b.addEventListener('click', function () {
+                S.settings.lang = pair[0];
+                save();
+                render();
+            });
+            lseg.appendChild(b);
+        });
+        langCard.appendChild(lseg);
+        root.appendChild(langCard);
+
+        var partnerCard = h('div', 'card stack');
+        partnerCard.appendChild(h('h2', '', t('partner')));
+        if (p.partnerName) {
+            partnerCard.appendChild(h('div', 'kv', p.partnerName + ' · ' + (p.partnerPhone || '')));
+            if (p.inviteCode) partnerCard.appendChild(h('div', 'kv', t('inviteCode') + ': ' + p.inviteCode));
+            partnerCard.appendChild(h('p', 'muted', t('partnerPending')));
+            if (p.inviteCode) {
+                var wa = h('a', 'btn btn-soft', t('shareWhatsapp'));
+                wa.href = whatsappLink(p);
+                wa.target = '_blank';
+                wa.rel = 'noopener';
+                partnerCard.appendChild(wa);
+            }
+        } else {
+            var addP = h('button', 'btn btn-soft', t('addPartner'));
+            addP.type = 'button';
+            addP.addEventListener('click', openPartnerSheet);
+            partnerCard.appendChild(addP);
+        }
+        root.appendChild(partnerCard);
+
+        var accCard = h('div', 'card stack');
+        accCard.appendChild(h('h2', '', t('account')));
+        var session = getSession();
+        if (session && session.email) {
+            accCard.appendChild(h('div', 'kv', session.email));
+            var out = h('button', 'btn btn-ghost btn-sm', t('signOut'));
+            out.type = 'button';
+            out.addEventListener('click', function () { signOut(); });
+            accCard.appendChild(out);
+        } else {
+            var emailInput = textInput(t('email'), 'email', 'you@example.com');
+            var passInput = textInput(t('password'), 'password', '');
+            accCard.appendChild(emailInput.wrap);
+            accCard.appendChild(passInput.wrap);
+            var err = h('p', 'error', '');
+            accCard.appendChild(err);
+            var inBtn = h('button', 'btn btn-soft btn-sm', t('signIn'));
+            inBtn.type = 'button';
+            inBtn.addEventListener('click', function () {
+                err.textContent = '';
+                authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
+                    .then(function (data) {
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
+                        else err.textContent = (data && (data.error_description || data.msg)) || 'تعذر الدخول';
+                    })
+                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
+            });
+            accCard.appendChild(inBtn);
+            var upBtn = h('button', 'btn btn-ghost btn-sm', t('signUp'));
+            upBtn.type = 'button';
+            upBtn.addEventListener('click', function () {
+                err.textContent = '';
+                authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
+                    .then(function (data) {
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
+                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد، أكّده وبعدها ادخل.';
+                        else err.textContent = (data && (data.error_description || data.msg)) || 'تعذر التسجيل';
+                    })
+                    .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
+            });
+            accCard.appendChild(upBtn);
+        }
+        root.appendChild(accCard);
+
+        if (isAdminEmail()) {
+            var adm = h('div', 'card stack');
+            adm.appendChild(h('h2', '', t('admin')));
+            var admBtn = h('button', 'btn btn-soft', t('admin'));
+            admBtn.type = 'button';
+            admBtn.addEventListener('click', function () { go('#/admin'); });
+            adm.appendChild(admBtn);
+            root.appendChild(adm);
+        }
+
+        var backupCard = h('div', 'card stack');
+        backupCard.appendChild(h('h2', '', t('backup')));
+        var exp = h('button', 'btn btn-soft btn-sm', t('exportData'));
+        exp.type = 'button';
+        exp.addEventListener('click', function () {
+            var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+            var a = h('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'lina-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+            a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        });
+        backupCard.appendChild(exp);
+        root.appendChild(backupCard);
+    };
+
+    function whatsappLink(p) {
+        var digits = String(p.partnerPhone || '').replace(/[^0-9]/g, '');
+        if (digits.indexOf('00') === 0) digits = digits.slice(2);
+        if (digits.indexOf('0') === 0) digits = '2' + digits;
+        var text = lang() === 'en'
+            ? 'Hi ' + p.partnerName + ', your Lina invite code is ' + p.inviteCode + '. Open the app and enter it.'
+            : 'أهلاً ' + p.partnerName + '، ده كود الدعوة بتاعك على لينا: ' + p.inviteCode + ' — افتح التطبيق وادخل الكود.';
+        return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
+    }
+
+    function openPartnerSheet() {
+        openSheet(t('addPartner'), function (sheet, close) {
+            sheet.appendChild(h('p', 'muted', lang() === 'en' ? 'Write your partner name and number, we will make an invite code.' : 'اكتب اسم شريكك ورقمه، وهنعملك كود دعوة.'));
+            var nameInput = textInput(t('partnerName'), 'text', '');
+            var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
+            sheet.appendChild(nameInput.wrap);
+            sheet.appendChild(phoneInput.wrap);
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+            var btn = h('button', 'btn btn-wide', t('addPartner'));
+            btn.type = 'button';
+            btn.addEventListener('click', function () {
+                var name = nameInput.input.value.trim();
+                var phone = phoneInput.input.value.trim().replace(/[\s\-()]/g, '');
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                if (!/^[0-9]{8,15}$/.test(phone.replace(/^\+/, ''))) { err.textContent = t('phoneBad'); return; }
+                S.profile.partnerName = name;
+                S.profile.partnerPhone = phone;
+                S.profile.inviteCode = makeCode();
+                save();
+                createInvite(S.profile.inviteCode, name, phone).catch(function () {});
+                close();
+                toast(t('partnerPending'));
+                render();
+            });
+            sheet.appendChild(btn);
+        });
+    }
+
+    function makeCode() {
+        var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        var out = '';
+        for (var i = 0; i < 8; i++) out += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+        return out;
+    }
+
+    /* ---------------- supabase ---------------- */
+
+    function getSession() {
+        try {
+            var raw = localStorage.getItem(TOKEN_KEY);
+            if (!raw) return null;
+            var v = JSON.parse(raw);
+            var token = v.access_token || (v.currentSession && v.currentSession.access_token);
+            var user = v.user || (v.currentSession && v.currentSession.user);
+            if (!token || !user) return null;
+            return { token: token, userId: user.id, email: user.email, expiresAt: v.expires_at };
+        } catch (e) { return null; }
+    }
+
+    function storeSession(data) {
+        try {
+            localStorage.setItem(TOKEN_KEY, JSON.stringify({
+                access_token: data.access_token,
+                refresh_token: data.refresh_token,
+                expires_at: data.expires_at,
+                user: data.user
+            }));
+        } catch (e) { /* ignore */ }
+    }
+
+    function signOut() {
+        try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+        toast(t('saved'));
+        render();
+    }
+
+    function authRequest(path, body) {
+        return fetch(SUPABASE_URL + '/auth/v1/' + path, {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        }).then(function (r) { return r.json(); });
+    }
+
+    function isAdminEmail() {
+        var s = getSession();
+        return !!(s && s.email && s.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+    }
+
+    function createInvite(code, name, phone) {
+        return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_create_invite', {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                p_code: code,
+                p_partner_name: name,
+                p_partner_phone: phone,
+                p_owner_name: (S.profile && S.profile.name) || ''
+            })
+        });
+    }
+
+    /* ---------------- doc (منقولات) ---------------- */
+
+    routes['doc'] = function (root) {
+        var p = S.profile;
+        root.appendChild(h('h1', '', t('docTitle')));
+
+        var form = h('div', 'card stack');
+        var fullName = textInput(t('docFullName'), 'text', '');
+        fullName.input.value = p.fullName || p.name || '';
+        var idInput = textInput(t('docId'), 'text', '');
+        idInput.input.value = p.idNumber || '';
+        form.appendChild(fullName.wrap);
+        form.appendChild(idInput.wrap);
+
+        var idRow = h('div', 'row');
+        idRow.appendChild(idPhotoField(t('docGroomId'), 'groomId', p));
+        idRow.appendChild(idPhotoField(t('docBrideId'), 'brideId', p));
+        form.appendChild(idRow);
+
+        var saveBtn = h('button', 'btn btn-soft btn-sm', t('save'));
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', function () {
+            p.fullName = fullName.input.value.trim();
+            p.idNumber = idInput.input.value.trim();
+            save();
+            render();
+            toast(t('saved'));
+        });
+        form.appendChild(saveBtn);
+        root.appendChild(form);
+
+        root.appendChild(docPreview());
+
+        var actions = h('div', 'row row-wrap');
+        actions.style.margin = '14px 0';
+        var pdfBtn = h('button', 'btn', t('downloadPdf'));
+        pdfBtn.type = 'button';
+        pdfBtn.addEventListener('click', function () {
+            pdfBtn.disabled = true;
+            pdfBtn.textContent = t('preparing');
+            buildDocPdf().then(function (info) {
+                pdfBtn.disabled = false;
+                pdfBtn.textContent = t('downloadPdf');
+                toast(t('pdfDone').replace('{n}', info.pages));
+            }, function (err) {
+                pdfBtn.disabled = false;
+                pdfBtn.textContent = t('downloadPdf');
+                toast('PDF: ' + (err && err.message ? err.message : 'error'));
+            });
+        });
+        actions.appendChild(pdfBtn);
+        var printBtn = h('button', 'btn btn-ghost', t('print'));
+        printBtn.type = 'button';
+        printBtn.addEventListener('click', function () { window.print(); });
+        actions.appendChild(printBtn);
+        root.appendChild(actions);
+    };
+
+    function idPhotoField(labelText, key, p) {
+        var wrap = h('div', 'field');
+        wrap.style.flex = '1 1 0';
+        wrap.appendChild(h('div', 'label', labelText));
+        var holder = h('div', 'row');
+        if (p[key]) {
+            var img = h('img', 'idthumb');
+            img.src = p[key];
+            img.alt = labelText;
+            holder.appendChild(img);
+        }
+        var cam = h('button', 'btn btn-soft btn-sm', t('docCamera'));
+        cam.type = 'button';
+        var pick = h('button', 'btn btn-ghost btn-sm', t('docUpload'));
+        pick.type = 'button';
+        var input = h('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.style.display = 'none';
+        input.addEventListener('change', function () {
+            var f = input.files && input.files[0];
+            if (!f) return;
+            shrinkImage(f, function (dataUrl) {
+                p[key] = dataUrl;
+                save();
+                render();
+            });
+        });
+        cam.addEventListener('click', function () { input.setAttribute('capture', 'environment'); input.click(); });
+        pick.addEventListener('click', function () { input.removeAttribute('capture'); input.click(); });
+        holder.appendChild(cam);
+        holder.appendChild(pick);
+        holder.appendChild(input);
+        wrap.appendChild(holder);
+        return wrap;
+    }
+
+    function shrinkImage(file, done) {
+        var reader = new FileReader();
+        reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+                var max = 900;
+                var scale = Math.min(1, max / Math.max(img.width, img.height));
+                var c = document.createElement('canvas');
+                c.width = Math.round(img.width * scale);
+                c.height = Math.round(img.height * scale);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                done(c.toDataURL('image/jpeg', 0.8));
+            };
+            img.onerror = function () { done(String(reader.result)); };
+            img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function docPreview() {
+        var p = S.profile;
+        var tot = totals();
+        var doc = h('div', 'doc');
+        doc.appendChild(h('h2', '', t('docTitle')));
+        doc.appendChild(h('div', 'doc-sub', t('date') + ': ' + new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG')));
+
+        var rowName = h('div', 'doc-row');
+        rowName.appendChild(h('span', '', t('docFullName') + ': ' + (p.fullName || p.name || '—')));
+        rowName.appendChild(h('span', '', t('docId') + ': ' + (p.idNumber || '—')));
+        doc.appendChild(rowName);
+
+        var ids = h('div', 'doc-row');
+        if (p.groomId) { var g = h('img', 'idthumb'); g.src = p.groomId; ids.appendChild(g); }
+        if (p.brideId) { var b = h('img', 'idthumb'); b.src = p.brideId; ids.appendChild(b); }
+        if (ids.children.length) doc.appendChild(ids);
+
+        var table = h('table');
+        var thead = h('tr');
+        [t('itemName'), t('qty'), t('category'), t('price')].forEach(function (x) { thead.appendChild(h('th', '', x)); });
+        table.appendChild(thead);
+        S.items.forEach(function (it) {
+            var tr = h('tr');
+            tr.appendChild(h('td', '', it.name));
+            tr.appendChild(h('td', '', String(it.qty || 1)));
+            tr.appendChild(h('td', '', catName(it.cat)));
+            tr.appendChild(h('td', '', money(it.price)));
+            table.appendChild(tr);
+        });
+        doc.appendChild(table);
+
+        var tRow = h('div', 'doc-row');
+        tRow.appendChild(h('b', '', t('total') + ': ' + money(tot.total) + ' ' + cur()));
+        doc.appendChild(tRow);
+        var wRow = h('div', 'doc-row');
+        wRow.appendChild(h('span', '', t('totalWords') + ': ' + numberToWords(tot.total)));
+        doc.appendChild(wRow);
+
+        var sign = h('div', 'doc-sign');
+        sign.appendChild(h('span', '', (lang() === 'en' ? 'Signature' : 'التوقيع') + ': ______________'));
+        sign.appendChild(h('span', '', (lang() === 'en' ? 'Witness' : 'الشاهد') + ': ______________'));
+        doc.appendChild(sign);
+        return doc;
+    }
+
+    /* ---------------- numbers to words ---------------- */
+
+    function numberToWords(n) {
+        n = Math.round(Number(n) || 0);
+        if (lang() === 'en') return wordsEn(n) + ' EGP';
+        return wordsAr(n) + ' جنيهًا مصريًا';
+    }
+
+    function wordsAr(n) {
+        if (n === 0) return 'صفر';
+        var ones = ['', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة'];
+        var teens = ['عشرة', 'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمستاشر', 'ستاشر', 'سبعتاشر', 'تمنتاشر', 'تسعتاشر'];
+        var tens = ['', '', 'عشرين', 'تلاتين', 'أربعين', 'خمسين', 'ستين', 'سبعين', 'تمانين', 'تسعين'];
+        var hundreds = ['', 'مية', 'ميتين', 'تلتمية', 'ربعمية', 'خمسمية', 'ستمية', 'سبعمية', 'تمنممية', 'تسعمية'];
+
+        function under1000(x) {
+            var out = [];
+            var hd = Math.floor(x / 100), rest = x % 100;
+            if (hd) out.push(hundreds[hd]);
+            if (rest >= 10 && rest < 20) out.push(teens[rest - 10]);
+            else {
+                var tn = Math.floor(rest / 10), on = rest % 10;
+                if (on) out.push(ones[on]);
+                if (tn) out.push(tens[tn]);
+            }
+            return out.join(' و');
+        }
+
+        var parts = [];
+        var millions = Math.floor(n / 1000000);
+        var thousands = Math.floor((n % 1000000) / 1000);
+        var rest = n % 1000;
+
+        if (millions) parts.push(millions === 1 ? 'مليون' : millions === 2 ? 'مليونين' : under1000(millions) + ' مليون');
+        if (thousands) parts.push(thousands === 1 ? 'ألف' : thousands === 2 ? 'ألفين' : under1000(thousands) + ' ألف');
+        if (rest) parts.push(under1000(rest));
+        return parts.join(' و');
+    }
+
+    function wordsEn(n) {
+        if (n === 0) return 'zero';
+        var ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+        var tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+        function under1000(x) {
+            var out = [];
+            var hd = Math.floor(x / 100), rest = x % 100;
+            if (hd) out.push(ones[hd] + ' hundred');
+            if (rest < 20) { if (rest) out.push(ones[rest]); }
+            else {
+                var tn = Math.floor(rest / 10), on = rest % 10;
+                out.push(tens[tn] + (on ? '-' + ones[on] : ''));
+            }
+            return out.join(' ');
+        }
+        var parts = [];
+        var millions = Math.floor(n / 1000000);
+        var thousands = Math.floor((n % 1000000) / 1000);
+        var rest = n % 1000;
+        if (millions) parts.push(under1000(millions) + ' million');
+        if (thousands) parts.push(under1000(thousands) + ' thousand');
+        if (rest) parts.push(under1000(rest));
+        return parts.join(' ');
+    }
+
+    /* ---------------- pdf ---------------- */
+
+    function loadScriptOnce(src) {
+        return new Promise(function (resolve, reject) {
+            var existing = document.querySelector('script[data-src="' + src + '"]');
+            if (existing) { resolve(); return; }
+            var sc = document.createElement('script');
+            sc.src = src;
+            sc.dataset.src = src;
+            sc.onload = function () { resolve(); };
+            sc.onerror = function () { reject(new Error('load-failed')); };
+            document.head.appendChild(sc);
+        });
+    }
+
+    function buildDocPdf() {
+        var doc = $('.doc');
+        if (!doc) return Promise.reject(new Error('no-doc'));
+        return loadScriptOnce('./vendor/html2canvas.min.js')
+            .then(function () { return loadScriptOnce('./vendor/jspdf.umd.min.js'); })
+            .then(function () {
+                return window.html2canvas(doc, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+            })
+            .then(function (canvas) {
+                var jsPDF = window.jspdf.jsPDF;
+                var pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+                var pw = pdf.internal.pageSize.getWidth();
+                var ph = pdf.internal.pageSize.getHeight();
+                var margin = 20;
+                var imgW = pw - margin * 2;
+                var perPage = Math.floor(canvas.width * (ph - margin * 2) / imgW);
+                var docRect = doc.getBoundingClientRect();
+                var ratio = canvas.height / docRect.height;
+                var cuts = [];
+                var rows = doc.querySelectorAll('tr');
+                for (var i = 0; i < rows.length; i++) {
+                    var r = rows[i].getBoundingClientRect();
+                    var b = Math.round((r.bottom - docRect.top) * ratio);
+                    if (b > 20 && b < canvas.height - 20) cuts.push(b);
+                }
+                cuts.sort(function (a, b) { return a - b; });
+                var y = 0, page = 0, guard = 0;
+                while (y < canvas.height && guard < 40) {
+                    guard++;
+                    var limit = y + perPage;
+                    var cut = canvas.height;
+                    if (limit < canvas.height) {
+                        cut = limit;
+                        for (var j = 0; j < cuts.length; j++) {
+                            if (cuts[j] > y + perPage * 0.5 && cuts[j] <= limit) { cut = cuts[j]; break; }
+                        }
+                    }
+                    var part = document.createElement('canvas');
+                    part.width = canvas.width;
+                    part.height = cut - y;
+                    var ctx = part.getContext('2d');
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, part.width, part.height);
+                    ctx.drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
+                    if (page > 0) pdf.addPage();
+                    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, part.height * imgW / canvas.width);
+                    y = cut;
+                    page++;
+                }
+                var blob = pdf.output('blob');
+                var url = URL.createObjectURL(blob);
+                var a = h('a');
+                a.href = url;
+                a.download = (lang() === 'en' ? 'lina-deed-' : 'قائمة-المنقولات-') + new Date().toISOString().slice(0, 10) + '.pdf';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
+                window.__linaPdfInfo = { size: blob.size, pages: page, type: blob.type };
+                return { pages: page, size: blob.size };
+            });
+    }
+
+    /* ---------------- journey ---------------- */
+
+    routes['journey'] = function (root) {
+        var data = window.LINA_JOURNEY;
+        root.appendChild(h('h1', '', t('journeyTitle')));
+        root.appendChild(h('p', 'muted', t('journeySub')));
+        if (!data || !data.sections) return;
+        var chips = h('div', 'chips');
+        var list = h('div', 'stack');
+        chips.style.margin = '12px 0';
+        function show(section) {
+            Array.prototype.forEach.call(chips.children, function (c) {
+                c.className = c.dataset.sec === section.id ? 'chip is-on' : 'chip';
+            });
+            list.innerHTML = '';
+            section.items.forEach(function (item) {
+                var card = h('div', 'card stack');
+                var head = h('div', 'row row-wrap');
+                head.appendChild(h('b', '', item.name));
+                if (item.area) head.appendChild(h('span', 'badge', item.area));
+                card.appendChild(head);
+                if (item.description) card.appendChild(h('p', 'muted', item.description));
+                var actions = h('div', 'row row-wrap');
+                if (item.link) {
+                    var a = h('a', 'btn btn-soft btn-sm', t('officialLink'));
+                    a.href = item.link;
+                    a.target = '_blank';
+                    a.rel = 'noopener';
+                    actions.appendChild(a);
+                }
+                var hidePhone = section.id === 'nurseries';
+                if (!hidePhone && item.phone) {
+                    var call = h('a', 'btn btn-sm', t('call'));
+                    call.href = 'tel:' + String(item.phone).replace(/\s/g, '');
+                    actions.appendChild(call);
+                } else if (!hidePhone) {
+                    actions.appendChild(h('span', 'tiny', t('phoneUnknown')));
+                }
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+        data.sections.forEach(function (section) {
+            var chip = h('button', 'chip', section.title);
+            chip.type = 'button';
+            chip.dataset.sec = section.id;
+            chip.addEventListener('click', function () { show(section); });
+            chips.appendChild(chip);
+        });
+        root.appendChild(chips);
+        root.appendChild(list);
+        show(data.sections[0]);
+    };
+
+    /* ---------------- market ---------------- */
+
+    routes['market'] = function (root) {
+        root.appendChild(h('h1', '', t('merchantsTitle')));
+        var addBtn = h('button', 'btn btn-soft btn-sm', t('addProduct'));
+        addBtn.type = 'button';
+        addBtn.addEventListener('click', openProductSheet);
+        root.appendChild(addBtn);
+
+        var products = S.products || [];
+        if (!products.length) {
+            root.appendChild(h('div', 'empty', t('merchantEmpty')));
+            return;
+        }
+        var list = h('div', 'stack');
+        list.style.marginTop = '12px';
+        products.slice().reverse().forEach(function (pr) {
+            var card = h('div', 'card row');
+            if (pr.image) {
+                var img = h('img', 'thumb');
+                img.src = pr.image;
+                card.appendChild(img);
+            }
+            var main = h('div', 'item-main');
+            main.appendChild(h('div', 'item-name', pr.name));
+            var sub = h('div', 'item-sub');
+            sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
+            if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+            if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
+            main.appendChild(sub);
+            card.appendChild(main);
+            list.appendChild(card);
+        });
+        root.appendChild(list);
+    };
+
+    function openProductSheet() {
+        openSheet(t('addProduct'), function (sheet, close) {
+            var nameInput = textInput(t('productName'), 'text', '');
+            var priceInput = textInput(t('price'), 'number', '0');
+            var deliveryInput = textInput(t('delivery'), 'number', '0');
+            var discountInput = textInput(t('discount') + ' %', 'number', '0');
+            sheet.appendChild(nameInput.wrap);
+            var row = h('div', 'row');
+            row.appendChild(priceInput.wrap);
+            row.appendChild(deliveryInput.wrap);
+            sheet.appendChild(row);
+            sheet.appendChild(discountInput.wrap);
+
+            var imageData = null;
+            var pickBtn = h('button', 'btn btn-soft btn-sm', t('images'));
+            pickBtn.type = 'button';
+            var fileInput = h('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.style.display = 'none';
+            fileInput.addEventListener('change', function () {
+                var f = fileInput.files && fileInput.files[0];
+                if (!f) return;
+                shrinkImage(f, function (dataUrl) { imageData = dataUrl; toast(t('saved')); });
+            });
+            pickBtn.addEventListener('click', function () { fileInput.click(); });
+            sheet.appendChild(pickBtn);
+            sheet.appendChild(fileInput);
+
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+            var saveBtn = h('button', 'btn btn-wide', t('saveProduct'));
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+                var name = nameInput.input.value.trim();
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                S.products.push({
+                    id: uid(),
+                    name: name,
+                    price: Number(priceInput.input.value) || 0,
+                    delivery: Number(deliveryInput.input.value) || 0,
+                    discount: Number(discountInput.input.value) || 0,
+                    image: imageData,
+                    owner: S.profile.name,
+                    at: new Date().toISOString()
+                });
+                save();
+                close();
+                toast(t('saved'));
+                render();
+            });
+            sheet.appendChild(saveBtn);
+        });
+    }
+
+    /* ---------------- admin ---------------- */
+
+    routes['admin'] = function (root) {
+        root.appendChild(h('h1', '', t('admin')));
+        if (!isAdminEmail()) {
+            root.appendChild(h('div', 'card', t('adminOnly')));
+            return;
+        }
+        var card = h('div', 'card stack');
+        card.appendChild(h('div', 'kv', t('items') + ': ' + S.items.length));
+        card.appendChild(h('div', 'kv', t('market') + ': ' + (S.products || []).length));
+        card.appendChild(h('div', 'kv', t('email') + ': ' + getSession().email));
+        root.appendChild(card);
+
+        var out = h('div', 'stack');
+        out.style.marginTop = '12px';
+        root.appendChild(out);
+        out.appendChild(h('p', 'muted', 'بتحميل الحسابات…'));
+        fetch(SUPABASE_URL + '/rest/v1/rpc/lina_admin_overview', {
+            method: 'POST',
+            headers: {
+                'apikey': SUPABASE_KEY,
+                'Authorization': 'Bearer ' + getSession().token,
+                'Content-Type': 'application/json'
+            },
+            body: '{}'
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            out.innerHTML = '';
+            if (!Array.isArray(data)) {
+                out.appendChild(h('p', 'muted', 'مفيش بيانات متاحة: ' + JSON.stringify(data).slice(0, 140)));
+                return;
+            }
+            if (!data.length) out.appendChild(h('p', 'muted', 'مفيش حسابات لسه.'));
+            data.forEach(function (u) {
+                var row = h('div', 'card row');
+                var main = h('div', 'item-main');
+                main.appendChild(h('div', 'item-name', u.display_name || u.email || u.id));
+                main.appendChild(h('div', 'item-sub', (u.email || '') + ' · ' + (u.role || 'user')));
+                row.appendChild(main);
+                out.appendChild(row);
+            });
+        }).catch(function () {
+            out.innerHTML = '';
+            out.appendChild(h('p', 'muted', 'مش قادر أوصل للسيرفر.'));
+        });
+    };
+
+    /* ---------------- boot ---------------- */
+
+    applyTheme();
+    render();
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+    }
+
+    /* exported for the later parts of this file */
+    window.__lina = {
+        S: function () { return S; }, save: save, t: t, lang: lang, catName: catName, CATS: CATS,
+        money: money, cur: cur, esc: esc, h: h, svg: svg, ICON: ICON, toast: toast, openSheet: openSheet,
+        field: field, textInput: textInput, go: go, render: render, routes: routes, totals: totals,
+        uid: uid, isRTL: isRTL, SUPABASE_URL: SUPABASE_URL, SUPABASE_KEY: SUPABASE_KEY,
+        ADMIN_EMAIL: ADMIN_EMAIL, TOKEN_KEY: TOKEN_KEY, load: load
+    };
+})();

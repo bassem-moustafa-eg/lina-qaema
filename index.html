@@ -1,32 +1,25 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لينا — قايمة تجهيز الجواز</title>
 <meta name="description" content="قايمة تجهيز الجواز لك ولشريكك في مكان واحد.">
 <meta name="theme-color" content="#04060f">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="لينا">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
-<link rel="apple-touch-startup-image" href="./icons/splash-1170x2532.png">
-<link rel="stylesheet" href="./kit.css">
-<link rel="stylesheet" href="./app.css">
-<link rel="stylesheet" href="./platform.css">
-<style>
-html, body { margin: 0; padding: 0; background: #04060f; }
-#root { min-height: 100vh; }
-</style>
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./lina.css">
 </head>
 <body>
-<div id="root"></div>
-<script>window.instinctFile = window.instinctFile || { initialRoute: '/', route() {}, asset: (a) => a };</script>
-<script src="./app.js" defer></script>
+<div id="app" class="app"></div>
+<div id="overlay-root"></div>
 <script src="./journey-data.js" defer></script>
-<script src="./platform.js" defer></script>
+<script src="./lina.js" defer></script>
 </body>
 </html>
