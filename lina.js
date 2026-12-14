@@ -384,6 +384,7 @@
         applyTheme();
         render();
         hydrateAccountProfile();
+        try { syncStart(); } catch (e) { /* ignore */ }
     }
 
     function lang() { return S.settings.lang === 'en' ? 'en' : 'ar'; }
@@ -1688,6 +1689,10 @@
                     S.items.push(draft);
                 }
                 save();
+                if (LINK.id) {
+                    if (existing && Number(existing.price) !== newPrice) syncLogPrice(draft, Number(existing.price) || 0, newPrice);
+                    syncPushItem(draft);
+                }
                 close();
                 toast(t('itemSaved'));
                 render();
@@ -1709,6 +1714,7 @@
                     if (!confirm(lang() === 'en' ? 'Delete this item for good?' : 'تحذف البند ده خالص؟')) return;
                     S.items = S.items.filter(function (x) { return x.id !== existing.id; });
                     save();
+                    if (LINK.id) syncDeleteItem(existing.id);
                     close();
                     toast(t('deleted'));
                     render();
@@ -2697,6 +2703,169 @@
             })
         };
     }
+
+    /* ---------------- القايمة المشتركة بين الحسابين ----------------
+       البنود بتتخزن في جدول واحد للطرفين، وأي تغيير سعر بيتسجل باسم اللي غيّره.
+       مفيش أي حاجة بتحصل غير لما الحسابين يبقوا مربوطين فعلاً (link). */
+    var LINK = { id: null, busy: false, ws: null, timer: null, hb: null };
+
+    function linkHeaders() {
+        var sess = getSession();
+        if (!sess || !sess.token) return null;
+        return {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + sess.token,
+            'Content-Type': 'application/json'
+        };
+    }
+
+    function syncLinkId() {
+        if (LINK.id) return Promise.resolve(LINK.id);
+        var headers = linkHeaders();
+        if (!headers) return Promise.resolve(null);
+        return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_my_link', {
+            method: 'POST', headers: headers, body: '{}'
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+            var id = typeof v === 'string' ? v : (Array.isArray(v) ? v[0] : v);
+            LINK.id = (typeof id === 'string' && id) ? id : null;
+            return LINK.id;
+        }).catch(function () { return null; });
+    }
+
+    function syncPull() {
+        var headers = linkHeaders();
+        if (!headers || !LINK.id || LINK.busy) return Promise.resolve(false);
+        LINK.busy = true;
+        return fetch(SUPABASE_URL + '/rest/v1/lina_items?link_id=eq.' + LINK.id + '&select=id,payload,deleted,updated_at', {
+            headers: headers
+        }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+            if (!Array.isArray(rows) || !rows.length) { LINK.busy = false; return false; }
+            var changed = false;
+            rows.forEach(function (row) {
+                var idx = -1;
+                for (var i = 0; i < S.items.length; i++) if (S.items[i].id === row.id) { idx = i; break; }
+                if (row.deleted) {
+                    if (idx >= 0) { S.items.splice(idx, 1); changed = true; }
+                    return;
+                }
+                var remote = row.payload || {};
+                if (idx < 0) { S.items.push(remote); changed = true; return; }
+                var localAt = S.items[idx].syncedAt || 0;
+                var remoteAt = Date.parse(row.updated_at) || 0;
+                if (remoteAt > localAt) { S.items[idx] = remote; changed = true; }
+            });
+            LINK.busy = false;
+            if (changed) {
+                try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) { /* ignore */ }
+                render();
+            }
+            return changed;
+        }).catch(function () { LINK.busy = false; return false; });
+    }
+
+    function syncPushItem(item) {
+        var headers = linkHeaders();
+        if (!headers || !LINK.id || !item || !item.id) return Promise.resolve(false);
+        var payload = JSON.parse(JSON.stringify(item));
+        payload.syncedAt = Date.now();
+        item.syncedAt = payload.syncedAt;
+        return fetch(SUPABASE_URL + '/rest/v1/lina_items', {
+            method: 'POST',
+            headers: Object.assign({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }, headers),
+            body: JSON.stringify([{
+                id: item.id, link_id: LINK.id, payload: payload,
+                deleted: false, updated_by: (getSession() || {}).userId || null
+            }])
+        }).catch(function () { return null; });
+    }
+
+    function syncDeleteItem(itemId) {
+        var headers = linkHeaders();
+        if (!headers || !LINK.id || !itemId) return Promise.resolve(false);
+        return fetch(SUPABASE_URL + '/rest/v1/lina_items?id=eq.' + encodeURIComponent(itemId) + '&link_id=eq.' + LINK.id, {
+            method: 'PATCH',
+            headers: Object.assign({ 'Prefer': 'return=minimal' }, headers),
+            body: JSON.stringify({ deleted: true, updated_by: (getSession() || {}).userId || null, updated_at: new Date().toISOString() })
+        }).catch(function () { return null; });
+    }
+
+    /* تسجيل تغيير السعر: مين غيّره ومن كام لكام */
+    function syncLogPrice(item, from, to) {
+        var headers = linkHeaders();
+        if (!headers || !LINK.id || !item) return Promise.resolve(false);
+        var who = (S.profile && S.profile.name) || '';
+        return fetch(SUPABASE_URL + '/rest/v1/lina_price_changes', {
+            method: 'POST',
+            headers: Object.assign({ 'Prefer': 'return=minimal' }, headers),
+            body: JSON.stringify([{
+                link_id: LINK.id, item_id: item.id, item_name: item.name || '',
+                from_price: Number(from) || 0, to_price: Number(to) || 0,
+                changed_by: (getSession() || {}).userId || null, changed_by_name: who
+            }])
+        }).catch(function () { return null; });
+    }
+
+    /* الاتصال المباشر: أي تعديل عند الطرف التاني يظهر على طول.
+       ولو الاتصال قطع، السحب الدوري والرجوع للصفحة بيمسكوا الفرق. */
+    function syncSubscribe() {
+        if (!LINK.id || LINK.ws) return;
+        try {
+            var host = SUPABASE_URL.replace(/^https?:\/\//, '');
+            var url = 'wss://' + host + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_KEY) + '&vsn=1.0.0';
+            var ws = new WebSocket(url);
+            LINK.ws = ws;
+            ws.onopen = function () {
+                try {
+                    ws.send(JSON.stringify({
+                        topic: 'realtime:lina-items-' + LINK.id,
+                        event: 'phx_join',
+                        payload: {
+                            config: {
+                                postgres_changes: [
+                                    { event: '*', schema: 'public', table: 'lina_items', filter: 'link_id=eq.' + LINK.id }
+                                ]
+                            }
+                        },
+                        ref: '1'
+                    }));
+                    LINK.hb = setInterval(function () {
+                        try { ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' })); } catch (e) {}
+                    }, 25000);
+                } catch (e) {}
+            };
+            ws.onmessage = function (ev) {
+                var msg = null;
+                try { msg = JSON.parse(ev.data); } catch (e) { return; }
+                var p = msg && msg.payload;
+                if (p && (p.record || p.eventType || msg.event === 'postgres_changes')) syncPull();
+            };
+            ws.onclose = function () { cleanup(); };
+            ws.onerror = function () { cleanup(); };
+            function cleanup() {
+                if (LINK.hb) { clearInterval(LINK.hb); LINK.hb = null; }
+                LINK.ws = null;
+            }
+        } catch (e) { LINK.ws = null; }
+    }
+
+    function syncStart() {
+        if (!getSession()) return;
+        syncLinkId().then(function (id) {
+            if (!id) return;
+            syncPull();
+            syncSubscribe();
+            if (!LINK.timer) {
+                LINK.timer = setInterval(function () {
+                    if (document.visibilityState === 'visible') syncPull();
+                }, 60000);
+            }
+        });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') syncStart();
+    });
+    window.addEventListener('online', function () { syncStart(); });
 
     var shareTimer = null, shareBusy = false;
 
@@ -5455,6 +5624,7 @@
         ADMIN_EMAIL: ADMIN_EMAIL, TOKEN_KEY: TOKEN_KEY, load: load,
         roleOf: roleOf, setRole: setRole, showRoleGate: showRoleGate,
         invPut: invPut, invGet: invGet, invUpload: invUpload, invSignedUrl: invSignedUrl,
-        pushInvoices: pushInvoices, paintInvoice: paintInvoice
+        pushInvoices: pushInvoices, paintInvoice: paintInvoice,
+        syncPull: syncPull, syncStart: syncStart, syncLinkId: syncLinkId, syncPushItem: syncPushItem
     };
 })();

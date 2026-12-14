@@ -131,3 +131,10 @@ grant select, insert, update on public.lina_links to authenticated;
 grant select, insert, update, delete on public.lina_items to authenticated;
 grant select, insert on public.lina_price_changes to authenticated;
 grant usage, select on sequence public.lina_price_changes_id_seq to authenticated;
+
+-- تشغيل التحديث المباشر على جدول البنود (لو الجدول مضاف قبل كده مش هيحصل حاجة)
+do $$
+begin
+  alter publication supabase_realtime add table public.lina_items;
+exception when duplicate_object then null;
+end $$;
