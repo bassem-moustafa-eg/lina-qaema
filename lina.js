@@ -1053,6 +1053,41 @@
         budCard.appendChild(budSave);
         root.appendChild(budCard);
 
+        /* مين دفع إيه: مجموع اللي اتدفع واللي لسه على كل واحد */
+        var byWho = {};
+        S.items.forEach(function (it) {
+            var nm = (it.who || '').trim();
+            if (!nm) return;
+            var line = (Number(it.price) || 0) * (Number(it.qty) || 1);
+            var b = byWho[nm] || (byWho[nm] = { paid: 0, rest: 0, n: 0 });
+            if (it.paid) b.paid += line; else b.rest += line;
+            b.n++;
+        });
+        var whoNames2 = Object.keys(byWho).sort(function (a, b) {
+            return (byWho[b].paid + byWho[b].rest) - (byWho[a].paid + byWho[a].rest);
+        });
+        if (whoNames2.length) {
+            var whoCard = h('div', 'card stack');
+            whoCard.appendChild(h('h2', '', lang() === 'en' ? 'Who paid what' : 'مين دفع إيه'));
+            whoNames2.slice(0, 6).forEach(function (nm) {
+                var b = byWho[nm];
+                var r = h('div', 'row');
+                r.appendChild(h('span', '', nm));
+                r.appendChild(h('span', 'tiny', b.n + (lang() === 'en' ? ' items' : ' بند')));
+                r.appendChild(h('div', 'spacer'));
+                var cell = h('span', 'tiny');
+                cell.appendChild(h('b', '', (lang() === 'en' ? 'paid ' : 'دفع ') + money(b.paid) + ' ' + cur()));
+                if (b.rest) cell.appendChild(document.createTextNode((lang() === 'en' ? ' · left ' : ' · عليه ') + money(b.rest)));
+                r.appendChild(cell);
+                whoCard.appendChild(r);
+            });
+            if (whoNames2.length > 6) whoCard.appendChild(h('div', 'tiny', (lang() === 'en' ? 'and ' : 'و') + (whoNames2.length - 6) + (lang() === 'en' ? ' more' : ' كمان')));
+            whoCard.appendChild(h('div', 'tiny', lang() === 'en'
+                ? 'The name comes from the "who pays" field in each item.'
+                : 'الاسم جاي من خانة «مين هيدفع» في كل بند.'));
+            root.appendChild(whoCard);
+        }
+
         var actions = h('div', 'row row-wrap');
         actions.style.margin = '18px 0 8px';
         var add = h('button', 'btn');
@@ -1208,7 +1243,20 @@
         if (it.who) sub.appendChild(h('span', '', it.who));
         if (it.pricedAt) sub.appendChild(h('span', 'tiny', (lang() === 'en' ? 'priced ' : 'السعر بتاريخ ') + formatDeedDate(String(it.pricedAt).slice(0, 10), false)));
         if (it.invoice) sub.appendChild(h('span', '', '📎 ' + t('invoice')));
-        if (it.warranty && (it.warranty.years || it.warranty.place)) sub.appendChild(h('span', '', '🛡 ' + (it.warranty.years ? money(it.warranty.years) + ' ' + (lang() === 'en' ? 'y' : 'سنة') : '') + (it.warranty.place ? ' · ' + it.warranty.place : '')));
+        if (it.warranty && (it.warranty.until || it.warranty.years || it.warranty.place)) {
+            var wUntil = it.warranty.until ? String(it.warranty.until).slice(0, 10) : '';
+            var wTxt = '';
+            if (wUntil) {
+                wTxt = (lang() === 'en' ? 'Warranty to ' : 'ضمان لحد ') + formatDeedDate(wUntil, false);
+                var wDays = Math.ceil((new Date(wUntil + 'T23:59:59').getTime() - Date.now()) / 86400000);
+                if (wDays < 0) sub.appendChild(h('span', 'badge danger', lang() === 'en' ? 'Warranty ended' : 'الضمان خلص'));
+                else if (wDays <= 30) sub.appendChild(h('span', 'badge warn', lang() === 'en' ? 'Warranty ends soon' : 'الضمان قرب يخلص'));
+            } else if (it.warranty.years) {
+                wTxt = money(it.warranty.years) + ' ' + (lang() === 'en' ? 'y warranty' : 'سنة ضمان');
+            }
+            if (it.warranty.place) wTxt += (wTxt ? ' · ' : '') + it.warranty.place;
+            if (wTxt) sub.appendChild(h('span', '', '🛡 ' + wTxt));
+        }
         if (it.history && it.history.length) sub.appendChild(h('span', 'badge', '↕ ' + it.history.length));
         main.appendChild(sub);
         row.appendChild(main);
@@ -1280,6 +1328,22 @@
 
             var whoInput = textInput(t('who'), 'text', '');
             whoInput.input.value = draft.who || '';
+            var whoNames = [];
+            S.items.forEach(function (x) {
+                var n = (x.who || '').trim();
+                if (n && whoNames.indexOf(n) < 0) whoNames.push(n);
+            });
+            if (whoNames.length) {
+                var dl = document.createElement('datalist');
+                dl.id = 'lina-who-list';
+                whoNames.slice(0, 12).forEach(function (n) {
+                    var o = document.createElement('option');
+                    o.value = n;
+                    dl.appendChild(o);
+                });
+                sheet.appendChild(dl);
+                whoInput.input.setAttribute('list', 'lina-who-list');
+            }
             sheet.appendChild(whoInput.wrap);
 
             var paidWrap = h('label', 'row');
@@ -1306,8 +1370,8 @@
             doneWrap.appendChild(h('span', '', lang() === 'en' ? 'Ready (bought / done)' : 'اتجهّز (اتشترى أو خلص)'));
             sheet.appendChild(doneWrap);
 
-            var wy = textInput(t('warrantyYears'), 'number', '');
-            wy.input.value = draft.warranty && draft.warranty.years || '';
+            var wy = textInput(lang() === 'en' ? 'Warranty until' : 'الضمان لحد امتى', 'date', '');
+            wy.input.value = (draft.warranty && draft.warranty.until) || '';
             var wp = textInput(t('warrantyPlace'), 'text', '');
             wp.input.value = draft.warranty && draft.warranty.place || '';
             var war = h('div', 'row');
@@ -1395,7 +1459,11 @@
                 draft.who = whoInput.input.value.trim();
                 draft.paid = paidBox.checked;
                 draft.priority = prioBox.checked;
-                draft.warranty = { years: wy.input.value, place: wp.input.value.trim() };
+                draft.warranty = {
+                    until: wy.input.value || '',
+                    years: (draft.warranty && draft.warranty.years) || '',
+                    place: wp.input.value.trim()
+                };
 
                 if (existing) {
                     for (var i = 0; i < S.items.length; i++) if (S.items[i].id === existing.id) S.items[i] = draft;

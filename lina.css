@@ -908,3 +908,4 @@ body.share-page .app { padding: 0 0 32px; max-width: 720px; }
 .share-loading, .share-err { padding: 46px 12px; text-align: center; font-size: 13px; color: var(--muted); }
 body.share-page .share-prog .progress > i { background: linear-gradient(90deg, #e889a8, #cf6d92); }
 body.share-page .share-stat b { color: var(--text); }
+.badge.danger { background: color-mix(in srgb, var(--danger) 26%, var(--card)); color: var(--text); }
