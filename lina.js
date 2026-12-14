@@ -1016,7 +1016,8 @@
         if (!S.items.length) activeCat = 'all';
         var shown = S.items.filter(function (it) {
             if (activeCat === 'todo') return !it.done;
-            return activeCat === 'all' || it.cat === activeCat;
+            /* بند من غير قسم (بيانات قديمة أو جاية من نسخة تانية) مايختفيش من «الكل» */
+            return activeCat === 'all' || !it.cat || it.cat === activeCat;
         });
         if (!shown.length && activeCat === 'todo') {
             var allDone = h('div', 'card stack');
