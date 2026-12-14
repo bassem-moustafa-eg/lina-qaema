@@ -477,3 +477,8 @@ h2 { font-size: 18px; line-height: 1.4; }
 }
 .chips { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
 .chips::before, .chips::after { display: none; }
+
+/* sheet clearance so action buttons are never cut */
+.sheet { max-height: 90vh; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+.sheet > .btn, .sheet > .btn-wide, .sheet > .btn-danger { margin-top: 4px; }
+.sheet-back { padding-bottom: 0; }

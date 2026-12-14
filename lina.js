@@ -397,6 +397,10 @@
 
     routes[''] = function (root) {
         var p = S.profile;
+        if (p.accountType === 'merchant') {
+            renderMerchantHome(root);
+            return;
+        }
         var tot = totals();
 
         var hero = h('div', 'hero');
@@ -486,6 +490,99 @@
         });
     };
 
+    function renderMerchantHome(root) {
+        var p = S.profile;
+        var hero = h('div', 'hero');
+        var top = h('div', 'hero-top');
+        top.appendChild(h('div', 'avatar', (p.name || 'ت').trim().charAt(0)));
+        var who = h('div');
+        who.appendChild(h('div', 'hero-name', p.name));
+        who.appendChild(h('div', 'hero-meta', p.phone || ''));
+        who.appendChild(h('div', 'tiny', lang() === 'en' ? 'Merchant account' : 'حساب تاجر'));
+        top.appendChild(who);
+        top.appendChild(h('div', 'spacer'));
+        var gear = h('button', 'icon-btn');
+        gear.type = 'button';
+        gear.appendChild(svg(ICON.settings));
+        gear.addEventListener('click', function () { go('#/settings'); });
+        top.appendChild(gear);
+        hero.appendChild(top);
+
+        var loading = h('div', 'tiny', lang() === 'en' ? 'Loading your shop…' : 'بنجيب متجرك…');
+        hero.appendChild(loading);
+        root.appendChild(hero);
+
+        var actions = h('div', 'row row-wrap');
+        actions.style.margin = '14px 0';
+        var shopBtn = h('button', 'btn', lang() === 'en' ? 'My shop' : 'متجري');
+        shopBtn.type = 'button';
+        shopBtn.addEventListener('click', function () { go('#/market'); });
+        actions.appendChild(shopBtn);
+        var browseBtn = h('button', 'btn btn-ghost', lang() === 'en' ? 'Browse the market' : 'اتفرج على السوق');
+        browseBtn.type = 'button';
+        browseBtn.addEventListener('click', function () { go('#/market'); });
+        actions.appendChild(browseBtn);
+        root.appendChild(actions);
+
+        var stats = h('div', 'stack');
+        root.appendChild(stats);
+
+        myShop().then(function (shop) {
+            loading.remove();
+            if (!shop) {
+                var empty = h('div', 'empty');
+                empty.appendChild(h('div', 'empty-ico', '+'));
+                empty.appendChild(h('b', '', lang() === 'en' ? 'Create your shop' : 'اعمل متجرك'));
+                empty.appendChild(h('span', '', lang() === 'en'
+                    ? 'Add your business name, area and phone so customers can find you.'
+                    : 'ضيف اسم النشاط والمنطقة والتليفون عشان العملاء يلاقوك.'));
+                var create = h('button', 'btn', lang() === 'en' ? 'Create my shop' : 'اعمل متجري');
+                create.type = 'button';
+                create.addEventListener('click', function () { openShopSheet(null); });
+                empty.appendChild(create);
+                stats.appendChild(empty);
+                return;
+            }
+            var box = h('div', 'money-row');
+            [['products', (shop.merchant_products || []).length], ['published', shop.published ? 1 : 0]].forEach(function (pair) {
+                var b = h('div', 'money-box');
+                b.appendChild(h('span', '', pair[0] === 'products'
+                    ? (lang() === 'en' ? 'Products' : 'منتجات')
+                    : (lang() === 'en' ? 'Published' : 'منشور')));
+                b.appendChild(h('b', '', pair[0] === 'published' ? (pair[1] ? (lang() === 'en' ? 'Yes' : 'أيوه') : (lang() === 'en' ? 'No' : 'لأ')) : money(pair[1])));
+                box.appendChild(b);
+            });
+            var card = h('div', 'card stack');
+            card.appendChild(h('h2', '', shop.business_name));
+            card.appendChild(h('p', 'muted', [shopCatName(shop.category), shop.area, shop.city, shop.phone].filter(Boolean).join(' · ')));
+            card.appendChild(box);
+            var addBtn = h('button', 'btn btn-wide', t('addProduct'));
+            addBtn.type = 'button';
+            addBtn.addEventListener('click', function () { openProductForm(shop.id); });
+            card.appendChild(addBtn);
+            stats.appendChild(card);
+
+            (shop.merchant_products || []).forEach(function (pr) {
+                var row = h('div', 'card row');
+                if (pr.image_url) {
+                    var im = h('img', 'thumb');
+                    im.src = pr.image_url;
+                    row.appendChild(im);
+                }
+                var main = h('div', 'item-main');
+                main.appendChild(h('div', 'item-name', pr.name));
+                var sub = h('div', 'item-sub');
+                var finalPrice = pr.discount ? Math.round(pr.price * (1 - pr.discount / 100)) : pr.price;
+                sub.appendChild(h('span', '', money(finalPrice) + ' ' + cur()));
+                if (pr.discount) sub.appendChild(h('span', 'badge warn', '-' + pr.discount + '%'));
+                if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+                main.appendChild(sub);
+                row.appendChild(main);
+                stats.appendChild(row);
+            });
+        });
+    }
+
     function itemRow(it) {
         var row = h('div', 'item');
         var main = h('div', 'item-main');
@@ -493,10 +590,10 @@
         if (it.priority) name.appendChild(h('span', 'badge warn', t('priority')));
         main.appendChild(name);
         var sub = h('div', 'item-sub');
-        sub.appendChild(h('span', '', t('qty') + ': ' + (it.qty || 1)));
+        sub.appendChild(h('span', '', t('qty') + ': ' + money(it.qty || 1)));
         if (it.who) sub.appendChild(h('span', '', it.who));
         if (it.invoice) sub.appendChild(h('span', '', '📎 ' + t('invoice')));
-        if (it.warranty && (it.warranty.years || it.warranty.place)) sub.appendChild(h('span', '', '🛡 ' + (it.warranty.years ? it.warranty.years + ' ' + (lang() === 'en' ? 'y' : 'سنة') : '') + (it.warranty.place ? ' · ' + it.warranty.place : '')));
+        if (it.warranty && (it.warranty.years || it.warranty.place)) sub.appendChild(h('span', '', '🛡 ' + (it.warranty.years ? money(it.warranty.years) + ' ' + (lang() === 'en' ? 'y' : 'سنة') : '') + (it.warranty.place ? ' · ' + it.warranty.place : '')));
         if (it.history && it.history.length) sub.appendChild(h('span', 'badge', '↕ ' + it.history.length));
         main.appendChild(sub);
         row.appendChild(main);
@@ -584,6 +681,16 @@
                 reader.onload = function () {
                     draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
                     invBtn.textContent = t('invoiceChange');
+                    var box = sheet.querySelector('.lp-inv-preview');
+                    if (box) {
+                        box.innerHTML = '';
+                        if (String(f.type).indexOf('image') === 0) {
+                            var thumb = h('img', 'thumb');
+                            thumb.src = String(reader.result);
+                            box.appendChild(thumb);
+                        }
+                        box.appendChild(h('span', 'tiny', f.name));
+                    }
                     toast(t('saved'));
                 };
                 reader.readAsDataURL(f);
@@ -598,6 +705,16 @@
                 invRow.appendChild(rm);
             }
             sheet.appendChild(field(t('invoice'), invRow));
+            var invPreview = h('div', 'row lp-inv-preview');
+            if (draft.invoice && draft.invoice.name) {
+                if (String(draft.invoice.type).indexOf('image') === 0) {
+                    var prevThumb = h('img', 'thumb');
+                    prevThumb.src = draft.invoice.data;
+                    invPreview.appendChild(prevThumb);
+                }
+                invPreview.appendChild(h('span', 'tiny', draft.invoice.name));
+            }
+            sheet.appendChild(invPreview);
 
             if (draft.history && draft.history.length) {
                 var hist = h('div', 'stack');
@@ -799,7 +916,7 @@
                 authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
                     .then(function (data) {
                         if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
-                        else err.textContent = (data && (data.error_description || data.msg)) || 'تعذر الدخول';
+                        else err.textContent = arabicAuthError(data);
                     })
                     .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
             });
@@ -812,7 +929,7 @@
                     .then(function (data) {
                         if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
                         else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد، أكّده وبعدها ادخل.';
-                        else err.textContent = (data && (data.error_description || data.msg)) || 'تعذر التسجيل';
+                        else err.textContent = arabicAuthError(data);
                     })
                     .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
             });
@@ -842,6 +959,17 @@
             shopCard.appendChild(shopBtn);
             root.appendChild(shopCard);
         }
+
+        var installCard = h('div', 'card stack');
+        installCard.appendChild(h('h2', '', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق'));
+        installCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Install Lina on your home screen so it opens like a normal app.'
+            : 'ثبّت لينا على شاشتك عشان تفتح زي أي تطبيق تاني.'));
+        var installBtn = h('button', 'btn btn-soft', lang() === 'en' ? 'Install Lina' : 'ثبّت لينا');
+        installBtn.type = 'button';
+        installBtn.addEventListener('click', function () { doInstall(); });
+        installCard.appendChild(installBtn);
+        root.appendChild(installCard);
 
         var backupCard = h('div', 'card stack');
         backupCard.appendChild(h('h2', '', t('backup')));
@@ -914,6 +1042,10 @@
             btn.addEventListener('click', function () {
                 var code = input.input.value.trim().toUpperCase();
                 if (code.length < 6) { out.textContent = lang() === 'en' ? 'Code is too short.' : 'الكود قصير.'; return; }
+                if (S.profile && S.profile.inviteCode && code === String(S.profile.inviteCode).toUpperCase()) {
+                    out.textContent = lang() === 'en' ? 'This is your own code. Send it to your partner.' : 'ده كودك أنت. ابعته لشريكك هو اللي يدخله.';
+                    return;
+                }
                 out.textContent = lang() === 'en' ? 'Checking…' : 'بنجهّز…';
                 fetch(SUPABASE_URL + '/rest/v1/rpc/lina_read_invite', {
                     method: 'POST',
@@ -973,6 +1105,18 @@
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
         toast(t('saved'));
         render();
+    }
+
+    function arabicAuthError(data) {
+        var raw = (data && (data.error_description || data.msg || data.message)) || '';
+        var low = String(raw).toLowerCase();
+        if (low.indexOf('rate limit') >= 0 || low.indexOf('too many') >= 0) return 'حاولنا كتير في وقت قصير. استنى دقيقة وجرب تاني.';
+        if (low.indexOf('invalid login') >= 0) return 'الإيميل أو الباسورد غلط.';
+        if (low.indexOf('already registered') >= 0 || low.indexOf('already exists') >= 0) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
+        if (low.indexOf('email not confirmed') >= 0) return 'لازم تأكد إيميلك الأول من الرسالة اللي وصلتك.';
+        if (low.indexOf('password') >= 0) return 'الباسورد لازم ٦ حروف على الأقل.';
+        if (low.indexOf('email') >= 0) return 'راجع الإيميل اللي كتبته.';
+        return 'مش عارفين نكمل دلوقتي. جرّب تاني بعد شوية.';
     }
 
     function authRequest(path, body) {
@@ -1250,6 +1394,7 @@
         }
         values = vars;
         var doc = h('div', 'doc');
+        doc.setAttribute('dir', lang() === 'en' ? 'ltr' : 'rtl');
         doc.appendChild(h('h2', '', lang() === 'en' ? (data.document.title_en || 'List of movables') : (data.document.title_ar || 'قائمة المنقولات')));
         if (data.document.subtitle_ar || data.document.subtitle_en) {
             doc.appendChild(h('div', 'doc-sub', lang() === 'en' ? (data.document.subtitle_en || '') : (data.document.subtitle_ar || '')));
@@ -1277,7 +1422,9 @@
                 else if (c.key === 'qty') cell = String(it.qty || 1);
                 else if (c.key === 'unit_price') cell = money(it.price);
                 else if (c.key === 'total_price') cell = money((Number(it.price) || 0) * (Number(it.qty) || 1));
-                tr.appendChild(h('td', '', cell));
+                var td = h('td', '', cell);
+                td.setAttribute('dir', 'auto');
+                tr.appendChild(td);
             });
             table.appendChild(tr);
         });
@@ -1323,7 +1470,7 @@
     function numberToWords(n) {
         n = Math.round(Number(n) || 0);
         if (lang() === 'en') return wordsEn(n) + ' EGP';
-        return wordsAr(n) + ' جنيهًا مصريًا';
+        return wordsAr(n) + ' جنيه مصري';
     }
 
     function wordsAr(n) {
@@ -1340,7 +1487,7 @@
             if (rest >= 10 && rest < 20) out.push(teens[rest - 10]);
             else {
                 var tn = Math.floor(rest / 10), on = rest % 10;
-                if (on) out.push(ones[on]);
+                if (on) out.push(on === 8 ? 'ثمانية' : ones[on]);
                 if (tn) out.push(tens[tn]);
             }
             return out.join(' و');
@@ -1431,7 +1578,7 @@
                     if (limit < canvas.height) {
                         cut = limit;
                         for (var j = 0; j < cuts.length; j++) {
-                            if (cuts[j] > y + perPage * 0.5 && cuts[j] <= limit) { cut = cuts[j]; break; }
+                            if (cuts[j] > y + perPage * 0.2 && cuts[j] <= limit) { cut = cuts[j]; break; }
                         }
                     }
                     var part = document.createElement('canvas');
@@ -1669,11 +1816,23 @@
             fileInput.addEventListener('change', function () {
                 var f = fileInput.files && fileInput.files[0];
                 if (!f) return;
-                shrinkImage(f, function (dataUrl) { imageUrl = dataUrl; toast(t('saved')); });
+                shrinkImage(f, function (dataUrl) {
+                    imageUrl = dataUrl;
+                    var pv = sheet.querySelector('.lp-prod-preview');
+                    if (pv) {
+                        pv.innerHTML = '';
+                        var t2 = h('img', 'thumb');
+                        t2.src = dataUrl;
+                        pv.appendChild(t2);
+                        pv.appendChild(h('span', 'tiny', f.name));
+                    }
+                    toast(t('saved'));
+                });
             });
             pickBtn.addEventListener('click', function () { fileInput.click(); });
             sheet.appendChild(pickBtn);
             sheet.appendChild(fileInput);
+            sheet.appendChild(h('div', 'row lp-prod-preview'));
             var err = h('p', 'error', '');
             sheet.appendChild(err);
             var saveBtn = h('button', 'btn btn-wide', t('saveProduct'));
@@ -1748,8 +1907,60 @@
             return card;
         }
 
+        var SECTION_TO_SHOP = {
+            makeup_artists: 'makeup',
+            wedding_halls: 'halls',
+            furniture_movers: 'movers',
+            furniture_stores: 'furniture',
+            home_appliances: 'appliances'
+        };
+
         function showVendors(section) {
             list.innerHTML = '';
+            var shopCat = SECTION_TO_SHOP[section.id];
+            if (shopCat) {
+                publicShops().then(function (shops) {
+                    var mine = shops.filter(function (sh) { return sh.category === shopCat && (sh.merchant_products || []).length; });
+                    if (!mine.length) return;
+                    var head = h('div', 'cat-title', lang() === 'en' ? 'From Lina merchants' : 'من تجار لينا');
+                    list.insertBefore(head, list.firstChild);
+                    mine.forEach(function (sh) {
+                        var card = h('div', 'card stack');
+                        var top = h('div', 'row row-wrap');
+                        top.appendChild(h('b', '', sh.business_name));
+                        var areaText = [sh.area, sh.city].filter(Boolean).join(' · ');
+                        if (areaText) top.appendChild(h('span', 'badge', areaText));
+                        top.appendChild(h('span', 'badge ok', lang() === 'en' ? 'Merchant' : 'تاجر'));
+                        card.appendChild(top);
+                        (sh.merchant_products || []).forEach(function (pr) {
+                            var line = h('div', 'row');
+                            if (pr.image_url) {
+                                var im = h('img', 'thumb');
+                                im.src = pr.image_url;
+                                line.appendChild(im);
+                            }
+                            var main = h('div', 'item-main');
+                            main.appendChild(h('div', 'item-name', pr.name));
+                            var sub = h('div', 'item-sub');
+                            var finalPrice = pr.discount ? Math.round(pr.price * (1 - pr.discount / 100)) : pr.price;
+                            sub.appendChild(h('span', '', money(finalPrice) + ' ' + cur()));
+                            if (pr.discount) sub.appendChild(h('span', 'badge warn', '-' + pr.discount + '%'));
+                            if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+                            main.appendChild(sub);
+                            line.appendChild(main);
+                            card.appendChild(line);
+                        });
+                        var actions = h('div', 'row row-wrap');
+                        if (sh.phone) {
+                            var call = h('a', 'btn btn-sm', t('call'));
+                            call.href = 'tel:' + String(sh.phone).replace(/\s/g, '');
+                            actions.appendChild(call);
+                        }
+                        card.appendChild(actions);
+                        list.insertBefore(card, head.nextSibling);
+                    });
+                });
+            }
             section.items.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
         }
 
@@ -1791,9 +2002,10 @@
                         var main = h('div', 'item-main');
                         main.appendChild(h('div', 'item-name', pr.name));
                         var sub = h('div', 'item-sub');
-                        sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
+                        var mineFinal = pr.discount ? Math.round(pr.price * (1 - pr.discount / 100)) : pr.price;
+                        sub.appendChild(h('span', '', money(mineFinal) + ' ' + cur()));
+                        if (pr.discount) sub.appendChild(h('span', 'badge warn', '-' + pr.discount + '%'));
                         if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
-                        if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
                         main.appendChild(sub);
                         pc.appendChild(main);
                         list.appendChild(pc);
@@ -2051,6 +2263,53 @@
         }).catch(function () {
             out.innerHTML = '';
             out.appendChild(h('p', 'muted', 'مش قادر أوصل للسيرفر.'));
+        });
+    }
+
+    /* ---------------- install ---------------- */
+
+    var deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+    });
+
+    function isStandalone() {
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    }
+
+    function doInstall() {
+        if (isStandalone()) { toast(lang() === 'en' ? 'Already installed' : 'التطبيق متثبت بالفعل'); return; }
+        if (deferredPrompt) {
+            var p = deferredPrompt;
+            deferredPrompt = null;
+            p.prompt();
+            return;
+        }
+        var steps = h('div', 'stack');
+        var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        var list = isIOS ? [
+            lang() === 'en' ? 'Open this link in Safari, not inside another app.' : 'افتح اللينك في سفاري، مش من جوه تطبيق تاني.',
+            lang() === 'en' ? 'Tap the Share button at the bottom.' : 'دوس على زرار المشاركة اللي تحت.',
+            lang() === 'en' ? 'Choose Add to Home Screen.' : 'اختار «إضافة إلى الشاشة الرئيسية».',
+            lang() === 'en' ? 'Tap Add.' : 'دوس «إضافة».'
+        ] : [
+            lang() === 'en' ? 'Tap the three dots at the top right in Chrome.' : 'دوس على النقط التلاتة فوق على اليمين في كروم.',
+            lang() === 'en' ? 'Choose Install app or Add to Home screen.' : 'اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+            lang() === 'en' ? 'Tap Install.' : 'دوس «تثبيت».'
+        ];
+        list.forEach(function (text, i) {
+            var row = h('div', 'row');
+            row.appendChild(h('span', 'badge', money(i + 1)));
+            row.appendChild(h('span', '', text));
+            steps.appendChild(row);
+        });
+        openSheet(lang() === 'en' ? 'Install Lina' : 'ثبّت لينا', function (sheet, close) {
+            sheet.appendChild(steps);
+            var ok = h('button', 'btn btn-wide', t('close'));
+            ok.type = 'button';
+            ok.addEventListener('click', close);
+            sheet.appendChild(ok);
         });
     }
 
