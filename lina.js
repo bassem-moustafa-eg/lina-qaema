@@ -124,6 +124,7 @@
     }
 
     var S = load();
+    setTimeout(function () { refreshSession(); }, 800);
     setTimeout(function () { migrateInvoices(); }, 0);
 
     function bucketKey() {
@@ -563,7 +564,25 @@
             });
         }
         section(lang() === 'en' ? 'Go to' : 'التنقل', items.nav);
+        var afterBtn = h('button', 'btn btn-soft btn-wide sidebar-after', lang() === 'en' ? 'After our wedding ❤️' : 'بعد جوازنا ❤️');
+        afterBtn.type = 'button';
+        afterBtn.addEventListener('click', function () {
+            wrap.classList.remove('is-open');
+            setPhase('after');
+            go('#/journey');
+        });
+        panel.appendChild(afterBtn);
         section(lang() === 'en' ? 'More' : 'إضافات', items.add);
+        if (getSession()) {
+            var outBtn = h('button', 'btn btn-ghost btn-wide sidebar-logout', lang() === 'en' ? 'Sign out' : 'خروج من الحساب');
+            outBtn.type = 'button';
+            outBtn.addEventListener('click', function () {
+                wrap.classList.remove('is-open');
+                signOut();
+                render();
+            });
+            panel.appendChild(outBtn);
+        }
         var addItemBtn = h('button', 'btn btn-wide', t('addItem'));
         addItemBtn.type = 'button';
         addItemBtn.addEventListener('click', function () { wrap.classList.remove('is-open'); openItem(null); });
@@ -700,6 +719,26 @@
         return { wrap: wrap, input: input };
     }
 
+    function pickAvatar() {
+        var inp = h('input');
+        inp.type = 'file';
+        inp.accept = 'image/*';
+        inp.style.display = 'none';
+        inp.addEventListener('change', function () {
+            var f = inp.files && inp.files[0];
+            if (!f) return;
+            shrinkImage(f, function (dataUrl) {
+                S.profile.photo = dataUrl;
+                save();
+                toast(lang() === 'en' ? 'Photo saved' : 'صورتك اتحفظت');
+                render();
+            });
+        });
+        document.body.appendChild(inp);
+        inp.click();
+        setTimeout(function () { if (inp.parentNode) inp.parentNode.removeChild(inp); }, 60000);
+    }
+
     /* ---------------- home ---------------- */
 
     var activeCat = 'all';
@@ -813,7 +852,18 @@
 
         var hero = h('div', 'hero');
         var top = h('div', 'hero-top');
-        top.appendChild(h('div', 'avatar', (p.name || 'ل').trim().charAt(0)));
+        var av = h('div', 'avatar');
+        if (p.photo) {
+            av.style.backgroundImage = 'url(' + p.photo + ')';
+            av.style.backgroundSize = 'cover';
+            av.style.backgroundPosition = 'center';
+        } else {
+            av.textContent = '';
+        }
+        av.style.cursor = 'pointer';
+        av.title = lang() === 'en' ? 'Change my photo' : 'غيّر صورتي';
+        av.addEventListener('click', function () { pickAvatar(); });
+        top.appendChild(av);
         var who = h('div');
         who.appendChild(h('div', 'hero-name', p.name));
         who.appendChild(h('div', 'hero-meta', [p.phone, p.city].filter(Boolean).join(' · ')));
@@ -1497,7 +1547,8 @@
         who.appendChild(editBtn);
         root.appendChild(who);
 
-        var roleCard = h('div', 'card stack');
+        var roleCard = h('div', 'card stack hide-rolecard');
+        roleCard.style.display = 'none';
         roleCard.appendChild(h('h2', '', lang() === 'en' ? 'Your side' : 'نوع الحساب'));
         var roleSeg = h('div', 'seg');
         var rolePairs = roleOf() === 'merchant'
@@ -1597,7 +1648,7 @@
         phaseCard.appendChild(afterBtn2);
         root.appendChild(phaseCard);
 
-        if (roleOf() !== 'merchant') root.appendChild(buildPartnerCard());
+        // الشريك موجود في الشريط الجانبي، مش محتاج كارت تاني هنا
 
 
         if (getSession()) {
@@ -1628,6 +1679,7 @@
         }
 
         var fbCard = h('div', 'card stack');
+        fbCard.style.display = 'none';
         fbCard.appendChild(h('h2', '', lang() === 'en' ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'));
         fbCard.appendChild(h('p', 'muted', lang() === 'en'
             ? 'Anything bothering you, or an idea? Write it and it reaches us.'
@@ -1639,6 +1691,7 @@
         root.appendChild(fbCard);
 
         var installCard = h('div', 'card stack');
+        installCard.style.display = isStandalone() ? 'none' : '';
         installCard.appendChild(h('h2', '', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق'));
         installCard.appendChild(h('p', 'muted', lang() === 'en'
             ? 'Install Lina on your home screen so it opens like a normal app.'
@@ -1812,6 +1865,25 @@
             if (!token || !user) return null;
             return { token: token, userId: user.id, email: user.email, expiresAt: v.expires_at };
         } catch (e) { return null; }
+    }
+
+    function refreshSession() {
+        var raw = null;
+        try { raw = localStorage.getItem(TOKEN_KEY); } catch (e) { return; }
+        if (!raw) return;
+        var v = null;
+        try { v = JSON.parse(raw); } catch (e) { return; }
+        var refresh = v.refresh_token || (v.currentSession && v.currentSession.refresh_token);
+        var expiresAt = Number(v.expires_at || 0) * 1000;
+        if (!refresh) return;
+        if (expiresAt && expiresAt - Date.now() > 5 * 60 * 1000) return;
+        fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+            method: 'POST',
+            headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refresh })
+        }).then(function (r) { return r.json(); }).then(function (data) {
+            if (data && data.access_token) storeSession(data);
+        }).catch(function () {});
     }
 
     function storeSession(data) {

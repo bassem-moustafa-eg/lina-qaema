@@ -760,3 +760,14 @@ h1 { margin: 8px 0 12px; }
     text-decoration: underline;
     color: inherit;
 }
+
+/* الشريط الجانبي يتبع اتجاه اللغة: عربي يمين، إنجليزي شمال */
+html[dir="ltr"] .sidebar-panel {
+    right: auto;
+    left: 0;
+    border-left: 0;
+    border-right: 1px solid var(--line);
+}
+.sidebar-after { margin: 6px 0 4px; }
+.sidebar-logout { margin-top: 14px; opacity: .85; }
+.avatar { background-repeat: no-repeat; }
