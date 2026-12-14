@@ -291,9 +291,155 @@
     }
 
 
+
+    /* ---------- تصدير PDF حقيقي ---------- */
+
+    var LIB_PDF = './vendor/jspdf.umd.min.js';
+    var LIB_CANVAS = './vendor/html2canvas.min.js';
+    var pdfFab = null;
+
+    function loadScriptOnce(src) {
+        return new Promise(function (resolve, reject) {
+            var existing = document.querySelector('script[data-lp-src="' + src + '"]');
+            if (existing) {
+                if (existing.dataset.lpLoaded === '1') return resolve();
+                existing.addEventListener('load', function () { resolve(); });
+                existing.addEventListener('error', function () { reject(new Error('load-failed')); });
+                return;
+            }
+            var script = document.createElement('script');
+            script.src = src;
+            script.dataset.lpSrc = src;
+            script.onload = function () { script.dataset.lpLoaded = '1'; resolve(); };
+            script.onerror = function () { reject(new Error('load-failed')); };
+            document.head.appendChild(script);
+        });
+    }
+
+    function pdfFileDate() {
+        var d = new Date();
+        var p = function (n) { return (n < 10 ? '0' : '') + n; };
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
+    function setFabState(text) {
+        var label = pdfFab && pdfFab.querySelector('.lp-fab-label');
+        if (label) label.textContent = text;
+    }
+
+    function buildPdf() {
+        var sheet = document.querySelector('.lina-sheet');
+        if (!sheet) return Promise.reject(new Error('no-sheet'));
+        setFabState('بنجهّز الملف…');
+        return loadScriptOnce(LIB_CANVAS)
+            .then(function () { return loadScriptOnce(LIB_PDF); })
+            .then(function () {
+                return window.html2canvas(sheet, {
+                    scale: 2,
+                    backgroundColor: '#ffffff',
+                    useCORS: true,
+                    logging: false,
+                    windowWidth: sheet.scrollWidth
+                });
+            })
+            .then(function (canvas) {
+                var jsPDF = window.jspdf.jsPDF;
+                var pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+                var pageW = pdf.internal.pageSize.getWidth();
+                var pageH = pdf.internal.pageSize.getHeight();
+                var margin = 20;
+                var imgW = pageW - margin * 2;
+                var usableH = pageH - margin * 2;
+                var canvasPerPage = Math.floor(canvas.width * usableH / imgW);
+
+                var sheetRect = sheet.getBoundingClientRect();
+                var ratio = canvas.height / sheetRect.height;
+                var cuts = [];
+                var nodes = sheet.querySelectorAll('.lina-sheet-row, .lina-sheet-cat, .lina-sheet-head, .lina-sheet-money');
+                for (var i = 0; i < nodes.length; i++) {
+                    var r = nodes[i].getBoundingClientRect();
+                    var bottom = Math.round((r.bottom - sheetRect.top) * ratio);
+                    if (bottom > 10 && bottom < canvas.height - 10) cuts.push(bottom);
+                }
+                cuts.sort(function (a, b) { return a - b; });
+
+                var y = 0, page = 0, guard = 0;
+                while (y < canvas.height && guard < 60) {
+                    guard++;
+                    var limit = y + canvasPerPage;
+                    var cut = canvas.height;
+                    if (limit < canvas.height) {
+                        cut = limit;
+                        for (var j = 0; j < cuts.length; j++) {
+                            if (cuts[j] > y + canvasPerPage * 0.45 && cuts[j] <= limit) { cut = cuts[j]; break; }
+                        }
+                    }
+                    var sliceH = cut - y;
+                    var part = document.createElement('canvas');
+                    part.width = canvas.width;
+                    part.height = sliceH;
+                    var ctx = part.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, part.width, part.height);
+                    ctx.drawImage(canvas, 0, y, canvas.width, sliceH, 0, 0, canvas.width, sliceH);
+                    if (page > 0) pdf.addPage();
+                    pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', margin, margin, imgW, sliceH * imgW / canvas.width);
+                    y = cut;
+                    page++;
+                }
+                var blob = pdf.output('blob');
+                window.__linaPdfInfo = { size: blob.size, pages: page, type: blob.type };
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = 'قائمة-المنقولات-' + pdfFileDate() + '.pdf';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
+                return { pages: page, size: blob.size };
+            })
+            .then(function (info) {
+                setFabState('اتنزّل (' + info.pages + ' صفحة)');
+                setTimeout(function () { setFabState('تحميل PDF'); }, 4000);
+                return info;
+            })
+            .catch(function (err) {
+                setFabState('تحميل PDF');
+                window.__linaPdfInfo = { error: String(err && err.message || err) };
+                throw err;
+            });
+    }
+
+    function ensurePdfFab() {
+        var route = (location.hash || '').replace('#', '');
+        var wanted = route === '/print' || route === '/pdf';
+        if (!wanted) {
+            if (pdfFab) { pdfFab.remove(); pdfFab = null; }
+            return;
+        }
+        if (pdfFab && document.body.contains(pdfFab)) return;
+        var fab = el('div', 'lp-fab');
+        var download = el('button', 'lp-fab-btn', '');
+        download.type = 'button';
+        download.appendChild(el('span', 'lp-fab-icon', '⤓'));
+        download.appendChild(el('span', 'lp-fab-label', 'تحميل PDF'));
+        download.addEventListener('click', function () {
+            buildPdf().catch(function () {});
+        });
+        var print = el('button', 'lp-fab-btn lp-fab-btn-ghost', 'طباعة');
+        print.type = 'button';
+        print.addEventListener('click', function () { window.print(); });
+        fab.appendChild(download);
+        fab.appendChild(print);
+        document.body.appendChild(fab);
+        pdfFab = fab;
+    }
+
     /* ---------- copy cleanup: مفيش كلام عن نسخة تجريبية ---------- */
 
     var COPY_FIXES = [
+        { find: 'التنزيل المباشر من الصفحة مش متاح', text: 'اضغط «تحميل PDF» تحت، والملف بينزل على موبايلك على طول، وبيفتح على أي جهاز.' },
         { find: 'اللي شايفه قايمة تجريبية', text: 'كل اللي بتضيفه بيتحفظ على موبايلك، وتقدر تعدله في أي وقت من «بياناتي».' },
         { find: 'الربط محاكاة جوّه الشاشة', text: 'الربط بين الموبايلين لسه مش متفعّل. اللي بتعمله بيتحفظ على الجهاز ده، وأول ما نفعّل المزامنة هيتزامن مع حسابك.' },
         { find: 'الكود ده مش متسجل في النسخة التجريبية', text: 'الكود ده مش صح. راجع الكود اللي وصلك وجرب تاني.' },
@@ -332,6 +478,8 @@
 
     function boot() {
         watchCopy();
+        ensurePdfFab();
+        window.addEventListener('hashchange', ensurePdfFab);
         var profile = getProfile();
         if (!profile) {
             document.body.appendChild(buildForm(null));
