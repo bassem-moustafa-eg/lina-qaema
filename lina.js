@@ -2548,9 +2548,13 @@
         var raw = (data && (data.error_description || data.msg || data.message)) || '';
         var low = String(raw).toLowerCase();
         if (low.indexOf('rate limit') >= 0 || low.indexOf('too many') >= 0) return 'حاولنا كتير في وقت قصير. استنى دقيقة وجرب تاني.';
-        if (low.indexOf('invalid login') >= 0) return 'الإيميل أو الباسورد غلط.';
-        if (low.indexOf('already registered') >= 0 || low.indexOf('already exists') >= 0) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
-        if (low.indexOf('email not confirmed') >= 0) return 'لازم تضغط على اللينك اللي في رسالة التأكيد الأول. لو ضغطت عليه وبرضه بيقولك كده، استنى دقيقة وجرب تاني.';
+        if (low.indexOf('invalid login') >= 0 || low.indexOf('invalid_credentials') >= 0) {
+            return 'الإيميل والباسورد مش مطابقين لحساب. لو دي أول مرة ليك، دوس «حساب جديد» بنفس البيانات. ولو عندك حساب بالفعل، يبقى الباسورد اللي فاكره مش هو اللي اتسجل بيه.';
+        }
+        if (low.indexOf('already registered') >= 0 || low.indexOf('already exists') >= 0) {
+            return 'الإيميل ده متسجل قبل كده، يعني عندك حساب بالفعل — بس الباسورد اللي كتبته مش هو اللي اتسجل بيه. اكتب الباسورد القديم، أو قول لـ Lina إنك مش فاكره.';
+        }
+        if (low.indexOf('email not confirmed') >= 0) return 'الحساب متسجل بس لسه محتاج تأكيد: افتح رسالة التأكيد اللي على إيميلك ودوس على اللينك، وبعدين ادخل تاني. لو مفيش رسالة، بص في الـSpam.';
         if (low.indexOf('password') >= 0) return 'الباسورد لازم ٦ حروف على الأقل.';
         if (low.indexOf('email') >= 0) return 'راجع الإيميل اللي كتبته.';
         return 'مش عارفين نكمل دلوقتي. جرّب تاني بعد شوية.';
@@ -5226,8 +5230,15 @@
             inBtn.disabled = true;
             authRequest('token?grant_type=password', { email: c.em, password: c.pw })
                 .then(function (data) {
-                    if (data && data.access_token) { storeSession(data); askCode(); }
-                    else err.textContent = arabicAuthError(data);
+                    if (data && data.access_token) { storeSession(data); askCode(); return; }
+                    err.textContent = arabicAuthError(data);
+                    var raw = String((data && (data.error_code || data.error_description || data.msg)) || '').toLowerCase();
+                    if (raw.indexOf('invalid') >= 0) {
+                        var tryUp = h('button', 'btn btn-soft btn-wide', en ? 'Try «New account» with these details' : 'جرّب «حساب جديد» بنفس البيانات دي');
+                        tryUp.type = 'button';
+                        tryUp.addEventListener('click', function () { err.textContent = ''; upBtn.click(); });
+                        err.parentNode.insertBefore(tryUp, err.nextSibling);
+                    }
                 })
                 .catch(function () { err.textContent = en ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر'; })
                 .then(function () { inBtn.disabled = false; });
