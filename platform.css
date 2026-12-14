@@ -1,0 +1,84 @@
+/* Lina platform layer: first-run onboarding + install button.
+   Loaded after the app bundle. Scoped with lp- prefixes. */
+.lp-hidden { display: none !important; }
+
+.lp-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(120% 80% at 50% 0%, #141a3a 0%, #05060f 55%, #04060f 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto; direction: rtl;
+    font-family: inherit; color: #f2f4ff;
+    -webkit-overflow-scrolling: touch;
+}
+.lp-card {
+    width: 100%; max-width: 430px; margin: auto;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 26px; padding: 26px 22px 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+    backdrop-filter: blur(10px);
+}
+.lp-logo {
+    width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 14px;
+    display: grid; place-items: center; font-size: 26px; font-weight: 900; color: #05061a;
+    background: linear-gradient(140deg, #7c5cff, #22e6ff);
+}
+.lp-title { font-size: 24px; font-weight: 900; text-align: center; margin: 0 0 6px; letter-spacing: -.4px; }
+.lp-sub { font-size: 14px; color: #9aa3c7; text-align: center; margin: 0 0 22px; line-height: 1.7; }
+.lp-field { margin-bottom: 14px; }
+.lp-label { display: block; font-size: 13px; font-weight: 700; color: #c8cde6; margin-bottom: 7px; }
+.lp-label span { color: #7f88ab; font-weight: 400; }
+.lp-input {
+    width: 100%; box-sizing: border-box; padding: 14px 15px; font-size: 16px; font-family: inherit;
+    color: #f2f4ff; background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 15px; outline: none;
+    direction: rtl;
+}
+.lp-input:focus { border-color: rgba(124,92,255,.75); background: rgba(124,92,255,.10); }
+.lp-input.lp-bad { border-color: #ff6b8a; }
+.lp-input[type="date"] { direction: ltr; text-align: right; }
+.lp-error { color: #ff8fa6; font-size: 12.5px; margin: 6px 2px 0; min-height: 16px; }
+.lp-btn {
+    width: 100%; padding: 16px; margin-top: 6px; font-size: 17px; font-weight: 800; font-family: inherit;
+    color: #05061a; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(120deg, #7c5cff, #5b7cff 45%, #22e6ff);
+    box-shadow: 0 12px 30px rgba(124,92,255,.35);
+}
+.lp-btn:active { transform: translateY(1px); }
+.lp-btn-ghost {
+    width: 100%; padding: 14px; margin-top: 10px; font-size: 15px; font-weight: 700; font-family: inherit;
+    color: #f2f4ff; background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14); border-radius: 999px; cursor: pointer;
+}
+.lp-note { font-size: 12px; color: #7f88ab; text-align: center; margin: 14px 0 0; line-height: 1.7; }
+
+/* small floating controls */
+.lp-dock {
+    position: fixed; z-index: 9000; bottom: 16px; left: 14px;
+    display: flex; gap: 8px; flex-direction: column; align-items: flex-start;
+    direction: rtl;
+}
+.lp-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 15px; border-radius: 999px; font-family: inherit; font-size: 13.5px; font-weight: 700;
+    color: #eef1ff; background: rgba(14,18,38,.92);
+    border: 1px solid rgba(255,255,255,.16); cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,.45); backdrop-filter: blur(8px);
+}
+.lp-pill-primary {
+    color: #05061a; border: 0;
+    background: linear-gradient(120deg, #7c5cff, #22e6ff);
+}
+.lp-sheet {
+    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(4,6,15,.72); direction: rtl; padding: 0;
+}
+.lp-sheet-inner {
+    width: 100%; max-width: 520px; background: #0b0e1e;
+    border: 1px solid rgba(255,255,255,.10); border-bottom: 0;
+    border-radius: 24px 24px 0 0; padding: 22px 20px 26px; color: #f2f4ff;
+    max-height: 86vh; overflow-y: auto;
+}
+.lp-sheet h3 { margin: 0 0 10px; font-size: 19px; font-weight: 900; }
+.lp-sheet ol { margin: 0 0 16px; padding-inline-start: 20px; color: #c8cde6; font-size: 14.5px; line-height: 2; }
+.lp-sheet b { color: #fff; }
