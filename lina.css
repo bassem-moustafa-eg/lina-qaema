@@ -400,3 +400,7 @@ p { margin: 0; line-height: 1.8; }
     .doc table { break-inside: auto; }
     .doc tr { break-inside: avoid; }
 }
+
+.btn svg { width: 18px; height: 18px; fill: currentColor; flex: 0 0 auto; }
+.chips { scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
