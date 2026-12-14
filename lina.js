@@ -885,6 +885,8 @@
         });
         root.appendChild(chips);
 
+        /* لو القايمة فاضية نعرض شاشة البداية مهما كان الفلتر */
+        if (!S.items.length) activeCat = 'all';
         var shown = S.items.filter(function (it) {
             if (activeCat === 'todo') return !it.done;
             return activeCat === 'all' || it.cat === activeCat;
