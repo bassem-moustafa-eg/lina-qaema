@@ -43,7 +43,7 @@
         try {
             for (var i = 0; i < localStorage.length; i++) {
                 var k = localStorage.key(i);
-                if (!/^sb-.*-auth-token$/.test(k)) continue;
+                if (k !== 'sb-avscreodkuvxhujsynmr-auth-token') continue;
                 var raw = localStorage.getItem(k);
                 if (!raw) continue;
                 var v = JSON.parse(raw);
@@ -245,7 +245,7 @@
         edit.type = 'button';
         edit.addEventListener('click', function () {
             var existing = getProfile();
-            var form = buildForm(existing || {});
+            var form = buildForm(existing);
             document.body.appendChild(form);
         });
         dock.appendChild(edit);
@@ -291,7 +291,7 @@
     function boot() {
         var profile = getProfile();
         if (!profile) {
-            document.body.appendChild(buildForm({}));
+            document.body.appendChild(buildForm(null));
         } else {
             syncProfile(profile);
             buildDock();
