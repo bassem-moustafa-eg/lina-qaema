@@ -1047,8 +1047,12 @@
             root.appendChild(emptyStd);
             return;
         }
+        /* أي بند قسنه مش معروف (بيانات قديمة) ينزل تحت «مستلزمات تانية» بدل ما يختفي */
+        var known = {};
+        CATS.forEach(function (c) { known[c.id] = 1; });
+        function catOf(it) { return known[it.cat] ? it.cat : 'other'; }
         CATS.forEach(function (c) {
-            var group = shown.filter(function (it) { return it.cat === c.id; });
+            var group = shown.filter(function (it) { return catOf(it) === c.id; });
             if (!group.length) return;
             root.appendChild(h('div', 'cat-title', c[lang()]));
             group.forEach(function (it) { root.appendChild(itemRow(it)); });
