@@ -2462,7 +2462,8 @@
     function renderAdminPanel(root) {
         var card = h('div', 'card stack');
         card.appendChild(h('div', 'kv', t('items') + ': ' + S.items.length));
-        card.appendChild(h('div', 'kv', t('market') + ': ' + (S.products || []).length));
+        var marketKv = h('div', 'kv', lang() === 'en' ? 'Shops: …' : 'المتاجر: …');
+        card.appendChild(marketKv);
         card.appendChild(h('div', 'kv', t('email') + ': ' + getSession().email));
         root.appendChild(card);
 
@@ -2515,6 +2516,11 @@
             sbFetch('merchant_shops?select=*,merchant_products(*)&order=created_at.desc')
                 .then(function (res) {
                     var shops = res.ok && Array.isArray(res.data) ? res.data : [];
+                    var totalProducts = 0;
+                    shops.forEach(function (sh) { totalProducts += (sh.merchant_products || []).length; });
+                    marketKv.textContent = lang() === 'en'
+                        ? 'Shops: ' + shops.length + ' · products: ' + totalProducts
+                        : 'المتاجر: ' + shops.length + ' · منتجات: ' + totalProducts;
                     if (!shops.length) { shopsOut.appendChild(h('p', 'muted', 'مفيش متاجر.')); return; }
                     shops.forEach(function (shop) {
                         var card = h('div', 'card row');
