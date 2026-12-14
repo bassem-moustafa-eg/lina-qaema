@@ -13,7 +13,7 @@
 
     var STR = {
         ar: {
-            app: 'لينا',
+            app: 'Lina',
             tagline: 'قايمة تجهيز الجواز لك ولشريكك في مكان واحد',
             home: 'الرئيسية', doc: 'المنقولات', journey: 'رحلتنا', market: 'التجار', settings: 'الإعدادات',
             budget: 'الميزانية', paid: 'اتدفع', left: 'فاضل من الميزانية',
@@ -45,8 +45,8 @@
             downloadPdf: 'تحميل PDF', print: 'طباعة',
             preparing: 'بنجهّز الملف…', pdfDone: 'الملف اتنزّل ({n} صفحة)',
             total: 'الإجمالي', totalWords: 'الإجمالي كتابةً', date: 'التاريخ',
-            exported: 'اتنزّل', install: 'ثبّت لينا', installed: 'التطبيق مثبّت',
-            required: 'اكتب الاسم الأول.', phoneBad: 'رقم الموبايل لازم أرقام من ٨ لـ ١٥.',
+            exported: 'اتنزّل', install: 'ثبّت Lina', installed: 'التطبيق مثبّت',
+            required: 'اكتب الاسم الأول.', phoneBad: 'رقم الموبايل لازم أرقام من 8 لـ 15.',
             saved: 'اتحفظ', deleted: 'اتحذف', itemSaved: 'البند اتحفظ',
             journeyTitle: 'رحلتنا مبتنتهيش بالجواز',
             journeySub: 'بعد الجواز: شهر العسل، خروجات، متابعة حمل، ولادة، مستلزمات البيبي، وحضانات.',
@@ -125,9 +125,30 @@
 
     var S = load();
 
+    function bucketKey() {
+        var s = getSession();
+        return KEY + (s && s.userId ? ':' + s.userId : ':guest');
+    }
+
     function load() {
         try {
-            var raw = localStorage.getItem(KEY);
+            var raw = localStorage.getItem(bucketKey());
+            if (!raw) {
+                // أول دخول بحساب: لو فيه بيانات اتعملت قبل التسجيل، تتنقل للحساب مرة واحدة
+                var session0 = getSession();
+                var guestRaw = localStorage.getItem(KEY + ':guest') || localStorage.getItem(KEY);
+                if (session0 && session0.userId && guestRaw) {
+                    try {
+                        var g = JSON.parse(guestRaw);
+                        if (g && g.profile && !g.claimedBy) {
+                            g.claimedBy = session0.userId;
+                            localStorage.setItem(bucketKey(), JSON.stringify(g));
+                            localStorage.setItem(KEY + ':guest', JSON.stringify({ claimedBy: session0.userId }));
+                            raw = JSON.stringify(g);
+                        }
+                    } catch (e2) { /* ignore */ }
+                }
+            }
             if (!raw) {
                 // migrate from the old platform profile if present
                 var legacy = JSON.parse(localStorage.getItem('lina.profile.v1') || 'null');
@@ -159,7 +180,13 @@
     }
 
     function save() {
-        try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('مش قادر أحفظ'); }
+        try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) { toast('مش قادر أحفظ'); }
+    }
+
+    function reloadState() {
+        S = load();
+        applyTheme();
+        render();
     }
 
     function lang() { return S.settings.lang === 'en' ? 'en' : 'ar'; }
@@ -178,9 +205,28 @@
     function uid() {
         return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
+
+    function descFor(item) {
+        if (!item) return null;
+        if (lang() === 'en') {
+            if (item.description_en) return { text: item.description_en, ar: false };
+            var ar = item.description_ar || item.description;
+            return ar ? { text: ar, ar: true } : null;
+        }
+        var a = item.description_ar || item.description;
+        return a ? { text: a, ar: false } : null;
+    }
+    function renderDesc(card, item) {
+        var d = descFor(item);
+        if (!d) return;
+        var p = h('p', d.ar ? 'muted desc-ar' : 'muted', d.text);
+        if (d.ar) { p.setAttribute('dir', 'rtl'); p.setAttribute('lang', 'ar'); }
+        card.appendChild(p);
+    }
+
     function money(n) {
         var v = Number(n) || 0;
-        return v.toLocaleString(lang() === 'en' ? 'en-US' : 'ar-EG', { maximumFractionDigits: 0 });
+        return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
     }
     function cur() { return lang() === 'en' ? 'EGP' : 'ج.م'; }
     function esc(s) {
@@ -287,13 +333,20 @@
         if (path !== '/start') {
             var bar = h('div', 'topbar');
             var logo = h('img', 'topbar-logo');
-            logo.src = './logo.svg';
-            logo.alt = 'لينا';
+            logo.src = './icons/icon-192.png';
+            logo.alt = 'Lina';
             bar.appendChild(logo);
             var wordmark = h('div');
-            wordmark.appendChild(h('div', 'topbar-name', lang() === 'en' ? 'Lina' : 'لينا'));
+            wordmark.appendChild(h('div', 'topbar-name', 'Lina'));
             wordmark.appendChild(h('div', 'topbar-tag', lang() === 'en' ? 'Wedding prep list' : 'قايمة تجهيز الجواز'));
             bar.appendChild(wordmark);
+            var isMerchant = S.profile && S.profile.accountType === 'merchant';
+            var roleTag = h('span', 'topbar-role', isMerchant
+                ? (lang() === 'en' ? 'Merchant' : 'تاجر')
+                : (roleOf() === 'bride'
+                    ? (lang() === 'en' ? 'Bride' : 'عروسة')
+                    : (lang() === 'en' ? 'Groom' : 'عريس')));
+            bar.appendChild(roleTag);
             bar.appendChild(h('div', 'spacer'));
             app.appendChild(bar);
         }
@@ -317,10 +370,10 @@
     routes['start'] = function (root) {
         var card = h('div', 'card stack');
         card.style.marginTop = '40px';
-        card.appendChild(h('h1', '', lang() === 'en' ? 'Welcome to Lina' : 'أهلاً بيك في لينا'));
+        card.appendChild(h('h1', '', lang() === 'en' ? 'Welcome to Lina' : 'أهلاً بيك في Lina'));
         card.appendChild(h('p', 'muted', t('tagline')));
 
-        var accountType = 'groom';
+        var accountType = roleOf();
         var seg = h('div', 'seg');
         ['groom', 'bride', 'merchant'].forEach(function (key) {
             var b = h('button', accountType === key ? 'is-on' : '', t(key));
@@ -360,7 +413,11 @@
                 idNumber: ''
             };
             if (accountType === 'merchant' && !S.merchant) S.merchant = { name: name, phone: phone, type: 'furniture', products: [] };
+            S.settings.roleChosen = true;
+            S.settings.pendingRole = accountType;
+            S.settings.theme = accountType === 'merchant' ? 'dark' : accountType;
             save();
+            applyTheme();
             toast((lang() === 'en' ? 'Welcome ' : 'أهلاً ') + name);
             go('#/');
         });
@@ -478,7 +535,7 @@
             empty.appendChild(h('b', '', lang() === 'en' ? 'Your list is empty' : 'قايمتك لسه فاضية'));
             empty.appendChild(h('span', '', lang() === 'en'
                 ? 'Add the first item and Lina keeps the price, the invoice and the warranty for you.'
-                : 'ابدأ بأول بند، ولينا هتحفظ لك السعر والفاتورة والضمان.'));
+                : 'ابدأ بأول بند، وLina هتحفظ لك السعر والفاتورة والضمان.'));
             root.appendChild(empty);
             return;
         }
@@ -676,7 +733,7 @@
             fileInput.addEventListener('change', function () {
                 var f = fileInput.files && fileInput.files[0];
                 if (!f) return;
-                if (f.size > 3 * 1024 * 1024) { toast(lang() === 'en' ? 'File is bigger than 3MB' : 'الملف أكبر من ٣ ميجا'); return; }
+                if (f.size > 3 * 1024 * 1024) { toast(lang() === 'en' ? 'File is bigger than 3MB' : 'الملف أكبر من 3 ميجا'); return; }
                 var reader = new FileReader();
                 reader.onload = function () {
                     draft.invoice = { name: f.name, type: f.type, data: String(reader.result) };
@@ -720,7 +777,7 @@
                 var hist = h('div', 'stack');
                 hist.appendChild(h('h3', '', t('history')));
                 draft.history.slice().reverse().forEach(function (ev) {
-                    hist.appendChild(h('div', 'kv', t('priceChanged').replace('{from}', money(ev.from)).replace('{to}', money(ev.to)) + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG')));
+                    hist.appendChild(h('div', 'kv', t('priceChanged').replace('{from}', money(ev.from)).replace('{to}', money(ev.to)) + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn')));
                 });
                 sheet.appendChild(hist);
             }
@@ -827,6 +884,24 @@
         who.appendChild(editBtn);
         root.appendChild(who);
 
+        var roleCard = h('div', 'card stack');
+        roleCard.appendChild(h('h2', '', lang() === 'en' ? 'Your side' : 'نوع الحساب'));
+        var roleSeg = h('div', 'seg');
+        [['groom', lang() === 'en' ? 'Groom' : 'عريس'], ['bride', lang() === 'en' ? 'Bride' : 'عروسة']].forEach(function (pair) {
+            var rb = h('button', roleOf() === pair[0] ? 'is-on' : '', pair[1]);
+            rb.type = 'button';
+            rb.addEventListener('click', function () {
+                setRole(pair[0]);
+                render();
+                toast(pair[0] === 'bride'
+                    ? (lang() === 'en' ? 'Bride theme on' : 'ثيم العروسة اتفعّل')
+                    : (lang() === 'en' ? 'Groom theme on' : 'ثيم العريس اتفعّل'));
+            });
+            roleSeg.appendChild(rb);
+        });
+        roleCard.appendChild(roleSeg);
+        root.appendChild(roleCard);
+
         var themeCard = h('div', 'card stack');
         themeCard.appendChild(h('h2', '', t('theme')));
         var sw = h('div', 'swatches');
@@ -913,9 +988,12 @@
             inBtn.type = 'button';
             inBtn.addEventListener('click', function () {
                 err.textContent = '';
+                var em = emailInput.input.value.trim(), pw = passInput.input.value;
+                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
+                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
                 authRequest('token?grant_type=password', { email: emailInput.input.value.trim(), password: passInput.input.value })
                     .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
                         else err.textContent = arabicAuthError(data);
                     })
                     .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
@@ -925,9 +1003,12 @@
             upBtn.type = 'button';
             upBtn.addEventListener('click', function () {
                 err.textContent = '';
+                var em = emailInput.input.value.trim(), pw = passInput.input.value;
+                if (!em || em.indexOf('@') < 1) { err.textContent = lang() === 'en' ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return; }
+                if (!pw || pw.length < 6) { err.textContent = lang() === 'en' ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return; }
                 authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
                     .then(function (data) {
-                        if (data && data.access_token) { storeSession(data); toast(t('saved')); render(); }
+                        if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
                         else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد، أكّده وبعدها ادخل.';
                         else err.textContent = arabicAuthError(data);
                     })
@@ -964,8 +1045,8 @@
         installCard.appendChild(h('h2', '', lang() === 'en' ? 'Install the app' : 'ثبّت التطبيق'));
         installCard.appendChild(h('p', 'muted', lang() === 'en'
             ? 'Install Lina on your home screen so it opens like a normal app.'
-            : 'ثبّت لينا على شاشتك عشان تفتح زي أي تطبيق تاني.'));
-        var installBtn = h('button', 'btn btn-soft', lang() === 'en' ? 'Install Lina' : 'ثبّت لينا');
+            : 'ثبّت Lina على شاشتك عشان تفتح زي أي تطبيق تاني.'));
+        var installBtn = h('button', 'btn btn-soft', lang() === 'en' ? 'Install Lina' : 'ثبّت Lina');
         installBtn.type = 'button';
         installBtn.addEventListener('click', function () { doInstall(); });
         installCard.appendChild(installBtn);
@@ -993,7 +1074,7 @@
         if (digits.indexOf('0') === 0) digits = '2' + digits;
         var text = lang() === 'en'
             ? 'Hi ' + p.partnerName + ', your Lina invite code is ' + p.inviteCode + '. Open the app and enter it.'
-            : 'أهلاً ' + p.partnerName + '، ده كود الدعوة بتاعك على لينا: ' + p.inviteCode + ' — افتح التطبيق وادخل الكود.';
+            : 'أهلاً ' + p.partnerName + '، ده كود الدعوة بتاعك على Lina: ' + p.inviteCode + ' — افتح التطبيق وادخل الكود.';
         return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text);
     }
 
@@ -1104,7 +1185,7 @@
     function signOut() {
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
         toast(t('saved'));
-        render();
+        reloadState();
     }
 
     function arabicAuthError(data) {
@@ -1338,7 +1419,7 @@
             });
             if (bad) { err.textContent = bad; return; }
             if (!values.husband_national_id) {
-                err.textContent = lang() === 'en' ? 'National ID is required (14 digits).' : 'رقم البطاقة مطلوب (١٤ رقم).';
+                err.textContent = lang() === 'en' ? 'National ID is required (14 digits).' : 'رقم البطاقة مطلوب (14 رقم).';
                 return;
             }
             S.profile.idNumber = values.husband_national_id;
@@ -1365,7 +1446,7 @@
             }, function (error) {
                 pdfBtn.disabled = false;
                 pdfBtn.textContent = t('downloadPdf');
-                toast('PDF: ' + (error && error.message ? error.message : 'error'));
+                toast('مش عارفين نطلع الـPDF دلوقتي. جرّب تاني بعد لحظة.');
             });
         });
         actions.appendChild(pdfBtn);
@@ -1380,7 +1461,7 @@
         if (!iso) return '';
         var d = new Date(iso + 'T00:00:00');
         if (isNaN(d.getTime())) return iso;
-        var locale = lang() === 'en' ? 'en-GB' : 'ar-EG';
+        var locale = lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
         if (wantDay) return d.toLocaleDateString(locale, { weekday: 'long' });
         return d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
     }
@@ -1395,6 +1476,9 @@
         values = vars;
         var doc = h('div', 'doc');
         doc.setAttribute('dir', lang() === 'en' ? 'ltr' : 'rtl');
+        doc.appendChild(h('div', 'doc-role', roleOf() === 'bride'
+            ? (lang() === 'en' ? 'Bride list' : 'قايمة العروسة')
+            : (lang() === 'en' ? 'Groom list' : 'قايمة العريس')));
         doc.appendChild(h('h2', '', lang() === 'en' ? (data.document.title_en || 'List of movables') : (data.document.title_ar || 'قائمة المنقولات')));
         if (data.document.subtitle_ar || data.document.subtitle_en) {
             doc.appendChild(h('div', 'doc-sub', lang() === 'en' ? (data.document.subtitle_en || '') : (data.document.subtitle_ar || '')));
@@ -1470,38 +1554,60 @@
     function numberToWords(n) {
         n = Math.round(Number(n) || 0);
         if (lang() === 'en') return wordsEn(n) + ' EGP';
-        return wordsAr(n) + ' جنيه مصري';
+        return wordsArFormal(n);
     }
 
-    function wordsAr(n) {
-        if (n === 0) return 'صفر';
-        var ones = ['', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة'];
-        var teens = ['عشرة', 'حداشر', 'اتناشر', 'تلاتاشر', 'أربعتاشر', 'خمستاشر', 'ستاشر', 'سبعتاشر', 'تمنتاشر', 'تسعتاشر'];
-        var tens = ['', '', 'عشرين', 'تلاتين', 'أربعين', 'خمسين', 'ستين', 'سبعين', 'تمانين', 'تسعين'];
-        var hundreds = ['', 'مية', 'ميتين', 'تلتمية', 'ربعمية', 'خمسمية', 'ستمية', 'سبعمية', 'تمنممية', 'تسعمية'];
+    /* تفقيط رسمي للمبلغ في ورقة المنقولات (فصحى قانونية) */
+    function wordsArFormal(n) {
+        n = Math.round(Number(n) || 0);
+        if (n === 0) return 'صفر جنيه مصري';
+        var ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+        var teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+        var tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+        var hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
 
-        function under1000(x) {
+        function under1000(x, construct) {
             var out = [];
             var hd = Math.floor(x / 100), rest = x % 100;
-            if (hd) out.push(hundreds[hd]);
+            if (hd) out.push(construct && hd === 2 ? 'مائتا' : hundreds[hd]);
             if (rest >= 10 && rest < 20) out.push(teens[rest - 10]);
             else {
                 var tn = Math.floor(rest / 10), on = rest % 10;
-                if (on) out.push(on === 8 ? 'ثمانية' : ones[on]);
-                if (tn) out.push(tens[tn]);
+                if (on && tn) out.push(ones[on] + ' و' + tens[tn]);
+                else if (on) out.push(ones[on]);
+                else if (tn) out.push(tens[tn]);
             }
             return out.join(' و');
         }
 
-        var parts = [];
+        function scale(g, one, two, few, many, more) {
+            var last = g % 100;
+            if (g === 1) return one;
+            if (g === 2) return two;
+            if (last >= 3 && last <= 10) return under1000(g) + ' ' + few;
+            if (last === 1) return under1000(g - 1) + ' و' + one;
+            if (last === 2) return under1000(g - 2) + ' و' + two;
+            return under1000(g) + ' ' + (more ? many : (few === 'آلاف' ? 'ألف' : few === 'ملايين' ? 'مليون' : few));
+        }
+
         var millions = Math.floor(n / 1000000);
         var thousands = Math.floor((n % 1000000) / 1000);
         var rest = n % 1000;
+        var parts = [];
+        if (millions) parts.push(scale(millions, 'مليون', 'مليونان', 'ملايين', 'مليوناً', thousands || rest));
+        if (thousands) parts.push(scale(thousands, 'ألف', 'ألفان', 'آلاف', 'ألفاً', rest));
+        var head = parts.join(' و');
 
-        if (millions) parts.push(millions === 1 ? 'مليون' : millions === 2 ? 'مليونين' : under1000(millions) + ' مليون');
-        if (thousands) parts.push(thousands === 1 ? 'ألف' : thousands === 2 ? 'ألفين' : under1000(thousands) + ' ألف');
-        if (rest) parts.push(under1000(rest));
-        return parts.join(' و');
+        function tailOf(r) {
+            if (r === 1) return 'جنيه مصري واحد';
+            if (r === 2) return 'جنيهان';
+            if (r >= 3 && r <= 10) return under1000(r, false) + ' جنيهات';
+            return under1000(r, true) + ' جنيه مصري';
+        }
+
+        if (!head) return tailOf(rest);
+        if (!rest) return head + ' جنيه مصري';
+        return head + ' و' + tailOf(rest);
     }
 
     function wordsEn(n) {
@@ -1577,9 +1683,11 @@
                     var cut = canvas.height;
                     if (limit < canvas.height) {
                         cut = limit;
+                        var best = -1;
                         for (var j = 0; j < cuts.length; j++) {
-                            if (cuts[j] > y + perPage * 0.2 && cuts[j] <= limit) { cut = cuts[j]; break; }
+                            if (cuts[j] > y + 8 && cuts[j] <= limit && cuts[j] > best) best = cuts[j];
                         }
+                        if (best > 0) cut = best;
                     }
                     var part = document.createElement('canvas');
                     part.width = canvas.width;
@@ -1628,7 +1736,7 @@
                 head.appendChild(h('b', '', item.name));
                 if (item.area) head.appendChild(h('span', 'badge', item.area));
                 card.appendChild(head);
-                if (item.description) card.appendChild(h('p', 'muted', item.description));
+                renderDesc(card, item);
                 var actions = h('div', 'row row-wrap');
                 if (item.link) {
                     var a = h('a', 'btn btn-soft btn-sm', t('officialLink'));
@@ -1781,7 +1889,7 @@
                     published: pubBox.checked
                 }).then(function (res) {
                     btn.disabled = false;
-                    if (!res.ok) { err.textContent = 'خطأ: ' + JSON.stringify(res.data).slice(0, 120); return; }
+                    if (!res.ok) { err.textContent = 'مش قادر أحفظ بيانات المتجر دلوقتي. جرّب تاني بعد شوية.'; return; }
                     close();
                     toast(t('saved'));
                     render();
@@ -1849,7 +1957,7 @@
                     image_url: imageUrl || null
                 }).then(function (res) {
                     saveBtn.disabled = false;
-                    if (!res.ok) { err.textContent = 'خطأ: ' + JSON.stringify(res.data).slice(0, 120); return; }
+                    if (!res.ok) { err.textContent = 'مش قادر أحفظ بيانات المتجر دلوقتي. جرّب تاني بعد شوية.'; return; }
                     close();
                     toast(t('saved'));
                     render();
@@ -1888,8 +1996,7 @@
                     : (lang() === 'en' ? 'Listed' : 'مسجل')));
             }
             card.appendChild(head);
-            var desc = lang() === 'en' ? item.description_en : item.description_ar;
-            if (desc) card.appendChild(h('p', 'muted', desc));
+            renderDesc(card, item);
             var actions = h('div', 'row row-wrap');
             if (item.link) {
                 var a = h('a', 'btn btn-soft btn-sm', lang() === 'en' ? 'Link' : 'اللينك');
@@ -1922,7 +2029,7 @@
                 publicShops().then(function (shops) {
                     var mine = shops.filter(function (sh) { return sh.category === shopCat && (sh.merchant_products || []).length; });
                     if (!mine.length) return;
-                    var head = h('div', 'cat-title', lang() === 'en' ? 'From Lina merchants' : 'من تجار لينا');
+                    var head = h('div', 'cat-title', lang() === 'en' ? 'From Lina merchants' : 'من تجار Lina');
                     list.insertBefore(head, list.firstChild);
                     mine.forEach(function (sh) {
                         var card = h('div', 'card stack');
@@ -2304,7 +2411,7 @@
             row.appendChild(h('span', '', text));
             steps.appendChild(row);
         });
-        openSheet(lang() === 'en' ? 'Install Lina' : 'ثبّت لينا', function (sheet, close) {
+        openSheet(lang() === 'en' ? 'Install Lina' : 'ثبّت Lina', function (sheet, close) {
             sheet.appendChild(steps);
             var ok = h('button', 'btn btn-wide', t('close'));
             ok.type = 'button';
@@ -2313,19 +2420,91 @@
         });
     }
 
+    /* ---------------- الدور: عريس / عروسة ---------------- */
+
+    function roleOf() {
+        var t = S.profile && S.profile.accountType;
+        if (t === 'bride' || t === 'merchant' || t === 'groom') return t;
+        var pend = S.settings && S.settings.pendingRole;
+        return pend === 'bride' ? 'bride' : 'groom';
+    }
+
+    function setRole(role) {
+        S.settings.roleChosen = true;
+        S.settings.pendingRole = role;
+        S.settings.theme = role;
+        if (S.profile) S.profile.accountType = role;
+        save();
+        applyTheme();
+    }
+
+    function showRoleGate(onDone) {
+        var wrap = h('div', 'rolegate');
+        var inner = h('div', 'rg-inner');
+        var brand = h('div', 'rg-brand');
+        var lg = h('img');
+        lg.src = './icons/icon-512.png';
+        lg.alt = 'Lina';
+        brand.appendChild(lg);
+        brand.appendChild(h('span', '', 'Lina'));
+        inner.appendChild(brand);
+        inner.appendChild(h('h1', 'rg-title', lang() === 'en' ? 'Who are you?' : 'إنت مين؟'));
+        inner.appendChild(h('p', 'rg-sub', lang() === 'en'
+            ? 'Pick your side so the app opens in your colours from the first second.'
+            : 'اختار جانبك عشان التطبيق يفتح بألوانك من أول لحظة.'));
+
+        [['groom', 'rg-groom', lang() === 'en' ? 'Groom' : 'عريس', lang() === 'en' ? 'Black & gold' : 'أسود وذهبي'],
+         ['bride', 'rg-bride', lang() === 'en' ? 'Bride' : 'عروسة', lang() === 'en' ? 'Soft rose' : 'وردي هادي']].forEach(function (row) {
+            var b = h('button', 'rg-card ' + row[1]);
+            b.type = 'button';
+            var sw = h('span', 'rg-swatch');
+            b.appendChild(sw);
+            var txt = h('span');
+            txt.appendChild(h('b', '', row[2]));
+            txt.appendChild(h('span', 'rg-sub2', row[3]));
+            b.appendChild(txt);
+            b.addEventListener('click', function () {
+                setRole(row[0]);
+                wrap.style.opacity = '0';
+                wrap.style.transition = 'opacity .28s ease';
+                setTimeout(function () { wrap.remove(); if (onDone) onDone(); }, 280);
+            });
+            inner.appendChild(b);
+        });
+        inner.appendChild(h('p', 'rg-note', lang() === 'en'
+            ? 'You can change this any time from Settings.'
+            : 'تقدر تغيّرها في أي وقت من الإعدادات.'));
+        wrap.appendChild(inner);
+        document.getElementById('overlay-root').appendChild(wrap);
+        return wrap;
+    }
+
     /* ---------------- boot ---------------- */
 
     applyTheme();
     render();
 
-    (function hideSplash() {
+    (function bootSplash() {
         var splash = document.getElementById('splash');
-        if (!splash) return;
+        var art = document.getElementById('splash-art');
+        var hidden = false;
         var hide = function () {
-            splash.classList.add('is-hidden');
-            setTimeout(function () { splash.remove(); }, 600);
+            if (hidden) return;
+            hidden = true;
+            if (splash) {
+                splash.classList.add('is-hidden');
+                setTimeout(function () { if (splash.parentNode) splash.remove(); }, 550);
+            }
+            setTimeout(function () {
+                if (!S.settings.roleChosen) showRoleGate(function () { render(); });
+            }, 260);
         };
-        setTimeout(hide, 1500);
+        // الصورة مش بتوقف التطبيق: لو اتأخرت أو فشلت بنكمل عادي
+        if (art) {
+            art.addEventListener('error', hide);
+            if (art.complete && art.naturalWidth) { /* loaded already */ }
+        }
+        setTimeout(hide, 1600);
     })();
 
     if ('serviceWorker' in navigator) {
@@ -2340,6 +2519,7 @@
         money: money, cur: cur, esc: esc, h: h, svg: svg, ICON: ICON, toast: toast, openSheet: openSheet,
         field: field, textInput: textInput, go: go, render: render, routes: routes, totals: totals,
         uid: uid, isRTL: isRTL, SUPABASE_URL: SUPABASE_URL, SUPABASE_KEY: SUPABASE_KEY,
-        ADMIN_EMAIL: ADMIN_EMAIL, TOKEN_KEY: TOKEN_KEY, load: load
+        ADMIN_EMAIL: ADMIN_EMAIL, TOKEN_KEY: TOKEN_KEY, load: load,
+        roleOf: roleOf, setRole: setRole, showRoleGate: showRoleGate
     };
 })();
