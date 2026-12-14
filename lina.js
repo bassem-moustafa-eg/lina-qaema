@@ -3259,21 +3259,22 @@
     /* ---------------- feedback (complaints and suggestions) ---------------- */
 
     function mailFeedback(row) {
-        return fetch('https://formsubmit.co/ajax/bassemmoustafa44@gmail.com', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({
-                _subject: 'Lina: ' + (row.kind === 'suggestion' ? 'اقتراح' : 'شكوى'),
-                _template: 'table',
-                _captcha: 'false',
-                'النوع': row.kind === 'suggestion' ? 'اقتراح' : 'شكوى',
-                'الرسالة': row.message,
-                'الاسم': row.user_name || '',
-                'التليفون': row.contact || '',
-                'الصفحة': row.page || '',
-                'الوقت': row.created_at
-            })
-        }).then(function (r) { return r.ok; }).catch(function () { return false; });
+        // محاولة إضافية بس: FormSubmit من غير حساب ولا مفتاح. لو فشلت الشكوى بتفضل في الداتابيز واللوحة.
+        try {
+            var body = new URLSearchParams();
+            body.set('_subject', 'Lina: ' + (row.kind === 'suggestion' ? 'اقتراح' : 'شكوى'));
+            body.set('_template', 'table');
+            body.set('_captcha', 'false');
+            body.set('النوع', row.kind === 'suggestion' ? 'اقتراح' : 'شكوى');
+            body.set('الرسالة', row.message);
+            body.set('الاسم', row.user_name || '');
+            body.set('التليفون', row.contact || '');
+            body.set('الصفحة', row.page || '');
+            body.set('الوقت', row.created_at);
+            fetch('https://formsubmit.co/bassemmoustafa44@gmail.com', { method: 'POST', mode: 'no-cors', body: body })
+                .catch(function () {});
+        } catch (e) { /* ignore */ }
+        return Promise.resolve(false);
     }
 
     function saveFeedback(row) {
