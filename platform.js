@@ -327,6 +327,31 @@
         if (label) label.textContent = text;
     }
 
+
+    function unclipForCapture(target) {
+        var touched = [];
+        var node = target;
+        while (node && node.nodeType === 1 && node !== document.documentElement) {
+            var cs = window.getComputedStyle(node);
+            var needs = cs.overflow !== 'visible' || cs.maxHeight !== 'none' || (node === target && cs.height !== 'auto');
+            if (needs) {
+                touched.push({ node: node, overflow: node.style.overflow, height: node.style.height, maxHeight: node.style.maxHeight });
+                node.style.overflow = 'visible';
+                node.style.maxHeight = 'none';
+                if (node === target) node.style.height = 'auto';
+            }
+            node = node.parentElement;
+        }
+        return function restore() {
+            for (var i = 0; i < touched.length; i++) {
+                var t = touched[i];
+                t.node.style.overflow = t.overflow;
+                t.node.style.height = t.height;
+                t.node.style.maxHeight = t.maxHeight;
+            }
+        };
+    }
+
     function buildPdf() {
         var sheet = document.querySelector('.lina-sheet');
         if (!sheet) return Promise.reject(new Error('no-sheet'));
@@ -334,12 +359,23 @@
         return loadScriptOnce(LIB_CANVAS)
             .then(function () { return loadScriptOnce(LIB_PDF); })
             .then(function () {
+                var restore = unclipForCapture(sheet);
+                var fullHeight = Math.max(sheet.scrollHeight, sheet.offsetHeight);
                 return window.html2canvas(sheet, {
                     scale: 2,
                     backgroundColor: '#ffffff',
                     useCORS: true,
                     logging: false,
-                    windowWidth: sheet.scrollWidth
+                    windowWidth: sheet.scrollWidth,
+                    windowHeight: fullHeight,
+                    height: fullHeight,
+                    width: sheet.scrollWidth
+                }).then(function (canvas) {
+                    restore();
+                    return canvas;
+                }, function (error) {
+                    restore();
+                    throw error;
                 });
             })
             .then(function (canvas) {
@@ -388,7 +424,8 @@
                     page++;
                 }
                 var blob = pdf.output('blob');
-                window.__linaPdfInfo = { size: blob.size, pages: page, type: blob.type };
+                window.__linaPdfInfo = { size: blob.size, pages: page, type: blob.type, header: null };
+                blob.slice(0, 5).text().then(function (h) { window.__linaPdfInfo.header = h; });
                 var url = URL.createObjectURL(blob);
                 var link = document.createElement('a');
                 link.href = url;
