@@ -2323,7 +2323,9 @@
                 body.appendChild(h('div', 'share-sec', L === 'en' ? c.en : c.ar));
                 g.forEach(function (it) {
                     var row = h('div', 'share-row' + (it.d ? ' is-done' : ''));
-                    row.appendChild(h('span', 'nm', it.n));
+                    var nm = h('span', 'nm', it.n);
+                    nm.setAttribute('dir', 'auto');
+                    row.appendChild(nm);
                     var q = Number(it.q) || 1;
                     var line = (Number(it.p) || 0) * q;
                     row.appendChild(h('span', 'pr', (q > 1 ? '×' + q : '') + (line ? (q > 1 ? ' · ' : '') + mny(line) + ' ' + cur : '')));
