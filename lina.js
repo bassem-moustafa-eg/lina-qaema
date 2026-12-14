@@ -1033,6 +1033,52 @@
         hero.appendChild(h('div', 'tiny', (lang() === 'en' ? 'List total: ' : 'إجمالي القايمة: ') + money(tot.total) + ' ' + cur() + ' · ' + S.items.length + ' ' + t('items')));
         root.appendChild(hero);
 
+        /* عدّاد الجواز: عدد الأيام لتاريخ الجواز، ولو مفيش تاريخ بنطلبه هنا */
+        var wDate = (p.weddingDate ? String(p.weddingDate).slice(0, 10) : '');
+        var daysLeft = null;
+        if (wDate) {
+            var wd = new Date(wDate + 'T00:00:00');
+            if (!isNaN(wd.getTime())) {
+                var today0 = new Date();
+                today0.setHours(0, 0, 0, 0);
+                daysLeft = Math.round((wd.getTime() - today0.getTime()) / 86400000);
+            }
+        }
+        var cdCard = h('div', 'card stack countdown');
+        if (daysLeft === null) {
+            cdCard.appendChild(h('h2', '', lang() === 'en' ? 'Wedding countdown' : 'عدّاد الجواز'));
+            cdCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'Pick your wedding date and Lina counts the days and builds the month plan.'
+                : 'حدّد تاريخ الجواز وLina هتعدّ الأيام وتعمل لك خطة الشهر.'));
+            var cdInput = h('input', 'input');
+            cdInput.type = 'date';
+            cdCard.appendChild(cdInput);
+            var cdSave = h('button', 'btn btn-soft btn-sm', t('save'));
+            cdSave.type = 'button';
+            cdSave.addEventListener('click', function () {
+                if (!cdInput.value) { toast(lang() === 'en' ? 'Pick a date first.' : 'اختار تاريخ الأول'); return; }
+                S.profile.weddingDate = cdInput.value;
+                save();
+                syncProfile();
+                toast(t('saved'));
+                render();
+            });
+            cdCard.appendChild(cdSave);
+        } else {
+            var cdTop = h('div', 'row cd-row');
+            cdTop.appendChild(h('div', 'cd-num', String(Math.abs(daysLeft))));
+            var cdSide = h('div', 'item-main');
+            cdSide.appendChild(h('div', 'cd-label', daysLeft > 0
+                ? (lang() === 'en' ? (daysLeft === 1 ? 'day to go' : 'days to go') : 'يوم فاضل على الفرح')
+                : (daysLeft === 0
+                    ? (lang() === 'en' ? 'The day is here' : 'النهاردة الفرح ❤️')
+                    : (lang() === 'en' ? 'days since the wedding' : 'يوم عدّوا على الفرح'))));
+            cdSide.appendChild(h('div', 'item-sub', formatDeedDate(wDate, false)));
+            cdTop.appendChild(cdSide);
+            cdCard.appendChild(cdTop);
+        }
+        root.appendChild(cdCard);
+
         var budCard = h('div', 'card row');
         var budMain = h('div', 'item-main');
         budMain.appendChild(h('div', 'item-name', lang() === 'en' ? 'My budget' : 'ميزانيتي'));
@@ -1086,6 +1132,43 @@
                 ? 'The name comes from the "who pays" field in each item.'
                 : 'الاسم جاي من خانة «مين هيدفع» في كل بند.'));
             root.appendChild(whoCard);
+        }
+
+        /* خطة الشهر: اللي لسه فاضل، والمبلغ اللي محتاج تدفعه كل شهر عشان تخلص في المعاد */
+        var leftItems = S.items.filter(function (it) { return !it.done; });
+        if (S.items.length) {
+            var leftSum = 0;
+            leftItems.forEach(function (it) { leftSum += (Number(it.price) || 0) * (Number(it.qty) || 1); });
+            var planCard = h('div', 'card stack');
+            planCard.appendChild(h('h2', '', lang() === 'en' ? 'This month plan' : 'خطة الشهر'));
+            planCard.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Still missing: ' : 'فاضل ')
+                + leftItems.length + (lang() === 'en' ? ' items' : ' بند') + ' · ' + money(leftSum) + ' ' + cur()));
+            if (daysLeft !== null && daysLeft > 0) {
+                var monthsLeft = Math.max(1, Math.ceil(daysLeft / 30));
+                var perMonth = Math.round(leftSum / monthsLeft);
+                planCard.appendChild(h('div', 'item-sub', lang() === 'en'
+                    ? 'To finish on time: ' + money(perMonth) + ' EGP a month for ' + monthsLeft + (monthsLeft === 1 ? ' month' : ' months')
+                    : 'عشان تخلص في المعاد: ' + money(perMonth) + ' ج.م كل شهر لمدة ' + monthsLeft + (monthsLeft === 1 ? ' شهر' : ' شهور')));
+            }
+            var pick = leftItems.slice().sort(function (a, b) {
+                if (!!b.priority !== !!a.priority) return b.priority ? 1 : -1;
+                return ((Number(b.price) || 0) * (Number(b.qty) || 1)) - ((Number(a.price) || 0) * (Number(a.qty) || 1));
+            }).slice(0, 5);
+            if (pick.length) {
+                planCard.appendChild(h('div', 'tiny', lang() === 'en' ? 'Start with these:' : 'ابدأ بدول:'));
+                pick.forEach(function (it) {
+                    var r = h('div', 'row plan-row');
+                    var nm = h('span', 'tiny', itemName(it));
+                    nm.setAttribute('dir', 'auto');
+                    nm.style.flex = '1';
+                    nm.style.minWidth = '0';
+                    r.appendChild(nm);
+                    if (it.priority) r.appendChild(h('span', 'badge warn', t('priority')));
+                    r.appendChild(h('span', 'tiny', money((Number(it.price) || 0) * (Number(it.qty) || 1)) + ' ' + cur()));
+                    planCard.appendChild(r);
+                });
+            }
+            root.appendChild(planCard);
         }
 
         var actions = h('div', 'row row-wrap');

@@ -921,3 +921,8 @@ body.share-page .share-stat b { color: var(--text); }
     .item > .btn-ghost.btn-sm { display: none; }
     .item .item-main { min-width: 0; }
 }
+/* عدّاد الجواز وخطة الشهر */
+.countdown .cd-row { align-items: center; gap: 14px; }
+.countdown .cd-num { font-size: 42px; font-weight: 800; line-height: 1; letter-spacing: -1.5px; }
+.countdown .cd-label { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.plan-row { gap: 8px; align-items: center; }
