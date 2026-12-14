@@ -919,62 +919,6 @@
 
     /* ---------------- doc (منقولات) ---------------- */
 
-    routes['doc'] = function (root) {
-        var p = S.profile;
-        root.appendChild(h('h1', '', t('docTitle')));
-
-        var form = h('div', 'card stack');
-        var fullName = textInput(t('docFullName'), 'text', '');
-        fullName.input.value = p.fullName || p.name || '';
-        var idInput = textInput(t('docId'), 'text', '');
-        idInput.input.value = p.idNumber || '';
-        form.appendChild(fullName.wrap);
-        form.appendChild(idInput.wrap);
-
-        var idRow = h('div', 'row');
-        idRow.appendChild(idPhotoField(t('docGroomId'), 'groomId', p));
-        idRow.appendChild(idPhotoField(t('docBrideId'), 'brideId', p));
-        form.appendChild(idRow);
-
-        var saveBtn = h('button', 'btn btn-soft btn-sm', t('save'));
-        saveBtn.type = 'button';
-        saveBtn.addEventListener('click', function () {
-            p.fullName = fullName.input.value.trim();
-            p.idNumber = idInput.input.value.trim();
-            save();
-            render();
-            toast(t('saved'));
-        });
-        form.appendChild(saveBtn);
-        root.appendChild(form);
-
-        root.appendChild(docPreview());
-
-        var actions = h('div', 'row row-wrap');
-        actions.style.margin = '14px 0';
-        var pdfBtn = h('button', 'btn', t('downloadPdf'));
-        pdfBtn.type = 'button';
-        pdfBtn.addEventListener('click', function () {
-            pdfBtn.disabled = true;
-            pdfBtn.textContent = t('preparing');
-            buildDocPdf().then(function (info) {
-                pdfBtn.disabled = false;
-                pdfBtn.textContent = t('downloadPdf');
-                toast(t('pdfDone').replace('{n}', info.pages));
-            }, function (err) {
-                pdfBtn.disabled = false;
-                pdfBtn.textContent = t('downloadPdf');
-                toast('PDF: ' + (err && err.message ? err.message : 'error'));
-            });
-        });
-        actions.appendChild(pdfBtn);
-        var printBtn = h('button', 'btn btn-ghost', t('print'));
-        printBtn.type = 'button';
-        printBtn.addEventListener('click', function () { window.print(); });
-        actions.appendChild(printBtn);
-        root.appendChild(actions);
-    };
-
     function idPhotoField(labelText, key, p) {
         var wrap = h('div', 'field');
         wrap.style.flex = '1 1 0';
@@ -1031,48 +975,225 @@
         reader.readAsDataURL(file);
     }
 
-    function docPreview() {
-        var p = S.profile;
-        var tot = totals();
+    /* ---------------- deed (منقولات) — من النموذج المعتمد ---------------- */
+
+    var DEED_GROUPS = [
+        { id: 'issue', ar: 'بيانات تحرير القائمة', en: 'Execution details' },
+        { id: 'husband', ar: 'بيانات الزوج', en: 'Husband' },
+        { id: 'wife', ar: 'بيانات الزوجة', en: 'Wife' },
+        { id: 'marriage', ar: 'بيانات الزواج', en: 'Marriage' },
+        { id: 'home', ar: 'محل الإقامة والتسليم', en: 'Address & delivery' },
+        { id: 'witness', ar: 'الشهود', en: 'Witnesses' }
+    ];
+
+    function deedData() { return window.LINA_DEED || null; }
+
+    function deedValues() {
+        if (!S.profile.deed) S.profile.deed = {};
+        return S.profile.deed;
+    }
+
+    function fillClause(text, values) {
+        return String(text || '').replace(/\{\{(\w+)\}\}/g, function (m, key) {
+            var v = values[key];
+            if (v == null || v === '') return '................';
+            return v;
+        });
+    }
+
+    function todayISO() {
+        var d = new Date();
+        var p = function (n) { return (n < 10 ? '0' : '') + n; };
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+
+    routes['doc'] = function (root) {
+        var data = deedData();
+        if (!data) {
+            root.appendChild(h('div', 'card', 'النموذج لسه مش محمّل.'));
+            return;
+        }
+        var values = deedValues();
+        if (!values.issue_date) values.issue_date = todayISO();
+        if (!values.husband_full_name && S.profile.name) values.husband_full_name = S.profile.fullName || S.profile.name;
+        if (!values.husband_phone && S.profile.phone) values.husband_phone = S.profile.phone;
+        if (!values.husband_national_id && S.profile.idNumber) values.husband_national_id = S.profile.idNumber;
+
+        root.appendChild(h('h1', '', t('docTitle')));
+        root.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Fill the deed details once; the list items and the totals come from your list automatically.'
+            : 'املأ بيانات القائمة مرة واحدة، والبنود والإجمالي بييجوا من القايمة أوتوماتيك.'));
+
+        var form = h('div', 'stack');
+        form.style.margin = '12px 0';
+
+        DEED_GROUPS.forEach(function (group) {
+            var fields = data.app_fields.filter(function (f) {
+                return f.key.split('_')[0] === group.id && f.required;
+            });
+            if (!fields.length) return;
+            var card = h('div', 'card stack');
+            var head = h('div', 'row');
+            head.appendChild(h('h2', '', lang() === 'en' ? group.en : group.ar));
+            head.appendChild(h('div', 'spacer'));
+            var toggle = h('button', 'icon-btn', '▾');
+            toggle.type = 'button';
+            head.appendChild(toggle);
+            card.appendChild(head);
+            var body = h('div', 'stack');
+            var open = group.id === 'issue' || group.id === 'husband';
+            body.style.display = open ? '' : 'none';
+            toggle.addEventListener('click', function () {
+                body.style.display = body.style.display === 'none' ? '' : 'none';
+                toggle.textContent = body.style.display === 'none' ? '▸' : '▾';
+            });
+            fields.forEach(function (f) {
+                var input = textInput(lang() === 'en' ? f.label_en : f.label_ar, f.type === 'date' ? 'date' : (f.type === 'number' ? 'number' : 'text'), '');
+                input.input.value = values[f.key] || '';
+                input.input.dataset.key = f.key;
+                if (f.validation) input.input.dataset.rx = f.validation;
+                body.appendChild(input.wrap);
+            });
+            card.appendChild(body);
+            form.appendChild(card);
+        });
+
+        var ids = h('div', 'card stack');
+        ids.appendChild(h('h2', '', lang() === 'en' ? 'ID photos' : 'صور البطاقات'));
+        var idRow = h('div', 'row');
+        idRow.appendChild(idPhotoField(lang() === 'en' ? 'Husband ID' : 'بطاقة الزوج', 'groomId', S.profile));
+        idRow.appendChild(idPhotoField(lang() === 'en' ? 'Wife ID' : 'بطاقة الزوجة', 'brideId', S.profile));
+        ids.appendChild(idRow);
+        form.appendChild(ids);
+        root.appendChild(form);
+
+        var err = h('p', 'error', '');
+        root.appendChild(err);
+        var saveBtn = h('button', 'btn btn-soft btn-sm', t('save'));
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', function () {
+            err.textContent = '';
+            var bad = null;
+            var inputs = form.querySelectorAll('input[data-key]');
+            Array.prototype.forEach.call(inputs, function (input) {
+                var key = input.dataset.key;
+                var rx = input.dataset.rx;
+                var val = input.value.trim();
+                if (rx && val && !new RegExp(rx).test(val)) {
+                    input.classList.add('bad');
+                    bad = bad || (lang() === 'en' ? 'Check this field: ' : 'راجع الخانة دي: ') + key;
+                    return;
+                }
+                input.classList.remove('bad');
+                values[key] = val;
+            });
+            if (bad) { err.textContent = bad; return; }
+            if (!values.husband_national_id) {
+                err.textContent = lang() === 'en' ? 'National ID is required (14 digits).' : 'رقم البطاقة مطلوب (١٤ رقم).';
+                return;
+            }
+            S.profile.idNumber = values.husband_national_id;
+            S.profile.fullName = values.husband_full_name || S.profile.fullName;
+            save();
+            render();
+            toast(t('saved'));
+        });
+        root.appendChild(saveBtn);
+
+        root.appendChild(deedPreview(data, values));
+
+        var actions = h('div', 'row row-wrap');
+        actions.style.margin = '14px 0';
+        var pdfBtn = h('button', 'btn', t('downloadPdf'));
+        pdfBtn.type = 'button';
+        pdfBtn.addEventListener('click', function () {
+            pdfBtn.disabled = true;
+            pdfBtn.textContent = t('preparing');
+            buildDocPdf().then(function (info) {
+                pdfBtn.disabled = false;
+                pdfBtn.textContent = t('downloadPdf');
+                toast(t('pdfDone').replace('{n}', info.pages));
+            }, function (error) {
+                pdfBtn.disabled = false;
+                pdfBtn.textContent = t('downloadPdf');
+                toast('PDF: ' + (error && error.message ? error.message : 'error'));
+            });
+        });
+        actions.appendChild(pdfBtn);
+        var printBtn = h('button', 'btn btn-ghost', t('print'));
+        printBtn.type = 'button';
+        printBtn.addEventListener('click', function () { window.print(); });
+        actions.appendChild(printBtn);
+        root.appendChild(actions);
+    };
+
+    function deedPreview(data, values) {
         var doc = h('div', 'doc');
-        doc.appendChild(h('h2', '', t('docTitle')));
-        doc.appendChild(h('div', 'doc-sub', t('date') + ': ' + new Date().toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG')));
+        doc.appendChild(h('h2', '', lang() === 'en' ? (data.document.title_en || 'List of movables') : (data.document.title_ar || 'قائمة المنقولات')));
+        if (data.document.subtitle_ar || data.document.subtitle_en) {
+            doc.appendChild(h('div', 'doc-sub', lang() === 'en' ? (data.document.subtitle_en || '') : (data.document.subtitle_ar || '')));
+        }
 
-        var rowName = h('div', 'doc-row');
-        rowName.appendChild(h('span', '', t('docFullName') + ': ' + (p.fullName || p.name || '—')));
-        rowName.appendChild(h('span', '', t('docId') + ': ' + (p.idNumber || '—')));
-        doc.appendChild(rowName);
+        data.clauses.filter(function (c) { return c.required; }).forEach(function (clause) {
+            var text = lang() === 'en' ? clause.text_en : clause.text_ar;
+            var p = h('p');
+            p.style.margin = '0 0 8px';
+            p.textContent = (lang() === 'en' ? clause.title_en : clause.title_ar) + ': ' + fillClause(text, values);
+            doc.appendChild(p);
+        });
 
-        var ids = h('div', 'doc-row');
-        if (p.groomId) { var g = h('img', 'idthumb'); g.src = p.groomId; ids.appendChild(g); }
-        if (p.brideId) { var b = h('img', 'idthumb'); b.src = p.brideId; ids.appendChild(b); }
-        if (ids.children.length) doc.appendChild(ids);
-
+        var cols = data.items_table.printed_columns || [];
         var table = h('table');
         var thead = h('tr');
-        [t('itemName'), t('qty'), t('category'), t('price')].forEach(function (x) { thead.appendChild(h('th', '', x)); });
+        cols.forEach(function (c) { thead.appendChild(h('th', '', lang() === 'en' ? c.label_en : c.label_ar)); });
         table.appendChild(thead);
-        S.items.forEach(function (it) {
+        S.items.forEach(function (it, index) {
             var tr = h('tr');
-            tr.appendChild(h('td', '', it.name));
-            tr.appendChild(h('td', '', String(it.qty || 1)));
-            tr.appendChild(h('td', '', catName(it.cat)));
-            tr.appendChild(h('td', '', money(it.price)));
+            cols.forEach(function (c) {
+                var cell = '';
+                if (c.key === 'seq') cell = String(index + 1);
+                else if (c.key === 'item_line') cell = it.name + (it.note ? ' — ' + it.note : '') + (it.warranty && it.warranty.place ? ' (ضمان: ' + it.warranty.place + ')' : '');
+                else if (c.key === 'qty') cell = String(it.qty || 1);
+                else if (c.key === 'unit_price') cell = money(it.price);
+                else if (c.key === 'total_price') cell = money((Number(it.price) || 0) * (Number(it.qty) || 1));
+                tr.appendChild(h('td', '', cell));
+            });
             table.appendChild(tr);
         });
         doc.appendChild(table);
 
-        var tRow = h('div', 'doc-row');
-        tRow.appendChild(h('b', '', t('total') + ': ' + money(tot.total) + ' ' + cur()));
-        doc.appendChild(tRow);
-        var wRow = h('div', 'doc-row');
-        wRow.appendChild(h('span', '', t('totalWords') + ': ' + numberToWords(tot.total)));
-        doc.appendChild(wRow);
+        var tot = totals();
+        var rowTotal = h('div', 'doc-row');
+        rowTotal.appendChild(h('b', '', t('total') + ': ' + money(tot.total) + ' ' + cur()));
+        doc.appendChild(rowTotal);
+        var rowWords = h('div', 'doc-row');
+        rowWords.appendChild(h('span', '', t('totalWords') + ': ' + numberToWords(tot.total)));
+        doc.appendChild(rowWords);
+
+        var annex = h('div');
+        annex.style.marginTop = '10px';
+        if (S.profile.groomId) {
+            annex.appendChild(h('div', 'tiny', lang() === 'en' ? 'Husband ID' : 'بطاقة الزوج'));
+            var gi = h('img', 'idthumb');
+            gi.src = S.profile.groomId;
+            annex.appendChild(gi);
+        }
+        if (S.profile.brideId) {
+            annex.appendChild(h('div', 'tiny', lang() === 'en' ? 'Wife ID' : 'بطاقة الزوجة'));
+            var bi = h('img', 'idthumb');
+            bi.src = S.profile.brideId;
+            annex.appendChild(bi);
+        }
+        if (annex.children.length) doc.appendChild(annex);
 
         var sign = h('div', 'doc-sign');
-        sign.appendChild(h('span', '', (lang() === 'en' ? 'Signature' : 'التوقيع') + ': ______________'));
-        sign.appendChild(h('span', '', (lang() === 'en' ? 'Witness' : 'الشاهد') + ': ______________'));
+        sign.appendChild(h('span', '', (lang() === 'en' ? 'Husband signature' : 'توقيع الزوج') + ': ____________'));
+        sign.appendChild(h('span', '', (lang() === 'en' ? 'Wife signature' : 'توقيع الزوجة') + ': ____________'));
         doc.appendChild(sign);
+        var wit = h('div', 'doc-sign');
+        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 1' : 'الشاهد الأول') + ': ____________'));
+        wit.appendChild(h('span', '', (lang() === 'en' ? 'Witness 2' : 'الشاهد الثاني') + ': ____________'));
+        doc.appendChild(wit);
         return doc;
     }
 
