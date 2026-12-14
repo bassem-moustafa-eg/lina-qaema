@@ -2,7 +2,13 @@
   Cache-Control: no-cache
 
 /*.js
-  Cache-Control: public, max-age=600
+  Cache-Control: no-cache
 
 /*.css
-  Cache-Control: public, max-age=600
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
