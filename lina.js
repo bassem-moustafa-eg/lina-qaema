@@ -1009,7 +1009,7 @@
                 authRequest('signup', { email: emailInput.input.value.trim(), password: passInput.input.value })
                     .then(function (data) {
                         if (data && data.access_token) { storeSession(data); toast(t('saved')); reloadState(); }
-                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد، أكّده وبعدها ادخل.';
+                        else if (data && (data.id || data.user)) err.textContent = 'اتبعتلك إيميل تأكيد. اضغط على اللينك اللي في الرسالة، ولو الصفحة اللي فتحتلك مش شغالة ارجع هنا ودخل عادي بالإيميل والباسورد، الحساب بيتأكد بمجرد الضغط على اللينك.';
                         else err.textContent = arabicAuthError(data);
                     })
                     .catch(function () { err.textContent = 'مش قادر أوصل للسيرفر'; });
@@ -1194,7 +1194,7 @@
         if (low.indexOf('rate limit') >= 0 || low.indexOf('too many') >= 0) return 'حاولنا كتير في وقت قصير. استنى دقيقة وجرب تاني.';
         if (low.indexOf('invalid login') >= 0) return 'الإيميل أو الباسورد غلط.';
         if (low.indexOf('already registered') >= 0 || low.indexOf('already exists') >= 0) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
-        if (low.indexOf('email not confirmed') >= 0) return 'لازم تأكد إيميلك الأول من الرسالة اللي وصلتك.';
+        if (low.indexOf('email not confirmed') >= 0) return 'لازم تضغط على اللينك اللي في رسالة التأكيد الأول. لو ضغطت عليه وبرضه بيقولك كده، استنى دقيقة وجرب تاني.';
         if (low.indexOf('password') >= 0) return 'الباسورد لازم ٦ حروف على الأقل.';
         if (low.indexOf('email') >= 0) return 'راجع الإيميل اللي كتبته.';
         return 'مش عارفين نكمل دلوقتي. جرّب تاني بعد شوية.';
