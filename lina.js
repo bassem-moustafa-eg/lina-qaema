@@ -3271,7 +3271,7 @@
             body.set('التليفون', row.contact || '');
             body.set('الصفحة', row.page || '');
             body.set('الوقت', row.created_at);
-            fetch('https://formsubmit.co/bassemmoustafa44@gmail.com', { method: 'POST', mode: 'no-cors', body: body })
+            fetch('https://formsubmit.co/technologybsvi@gmail.com', { method: 'POST', mode: 'no-cors', body: body })
                 .catch(function () {});
         } catch (e) { /* ignore */ }
         return Promise.resolve(false);
