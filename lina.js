@@ -5379,10 +5379,14 @@
             navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
                 if (!reg) return;
                 reg.update().catch(function () {});
+                var check = function () { reg.update().catch(function () {}); };
                 document.addEventListener('visibilitychange', function () {
-                    if (document.visibilityState === 'visible') reg.update().catch(function () {});
+                    if (document.visibilityState === 'visible') check();
                 });
-                setInterval(function () { reg.update().catch(function () {}); }, 60 * 60 * 1000);
+                window.addEventListener('focus', check);
+                window.addEventListener('online', check);
+                /* نسخة مفتوحة على الموبايل من غير ما حد يلمسها: بنسأل كل 3 دقايق، ولو فيه بناء جديد بيتنقل لوحده */
+                setInterval(check, 3 * 60 * 1000);
             }).catch(function () {});
         });
     }
