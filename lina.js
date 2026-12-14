@@ -4879,7 +4879,7 @@
             var c = creds();
             if (!c) return;
             upBtn.disabled = true;
-            authRequest('signup', { email: c.em, password: c.pw })
+            authRequest('signup', { email: c.em, password: c.pw, data: { app: 'lina' } })
                 .then(function (data) {
                     if (data && data.access_token) { storeSession(data); askCode(); }
                     else if (data && (data.id || data.user)) {
