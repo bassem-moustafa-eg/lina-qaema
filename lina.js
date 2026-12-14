@@ -801,7 +801,7 @@
         }
         root.appendChild(accCard);
 
-        if (isAdminEmail()) {
+        if (getSession()) {
             var adm = h('div', 'card stack');
             adm.appendChild(h('h2', '', t('admin')));
             var admBtn = h('button', 'btn btn-soft', t('admin'));
@@ -967,6 +967,15 @@
     function isAdminEmail() {
         var s = getSession();
         return !!(s && s.email && s.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+    }
+
+    function checkAdmin() {
+        var session = getSession();
+        if (!session) return Promise.resolve(false);
+        if (isAdminEmail()) return Promise.resolve(true);
+        return sbFetch('rpc/lina_is_admin', { method: 'POST', body: {} })
+            .then(function (res) { return res.ok && res.data === true; })
+            .catch(function () { return false; });
     }
 
     function createInvite(code, name, phone) {
@@ -1928,10 +1937,19 @@
 
     routes['admin'] = function (root) {
         root.appendChild(h('h1', '', t('admin')));
-        if (!isAdminEmail()) {
-            root.appendChild(h('div', 'card', t('adminOnly')));
-            return;
-        }
+        var gate = h('div', 'card', lang() === 'en' ? 'Checking permissions...' : 'بنتأكد من الصلاحيات...');
+        root.appendChild(gate);
+        checkAdmin().then(function (ok) {
+            if (!ok) {
+                gate.textContent = t('adminOnly');
+                return;
+            }
+            gate.remove();
+            renderAdminPanel(root);
+        });
+    };
+
+    function renderAdminPanel(root) {
         var card = h('div', 'card stack');
         card.appendChild(h('div', 'kv', t('items') + ': ' + S.items.length));
         card.appendChild(h('div', 'kv', t('market') + ': ' + (S.products || []).length));
@@ -2015,7 +2033,7 @@
             out.innerHTML = '';
             out.appendChild(h('p', 'muted', 'مش قادر أوصل للسيرفر.'));
         });
-    };
+    }
 
     /* ---------------- boot ---------------- */
 
