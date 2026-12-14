@@ -684,63 +684,61 @@
     }
 
     routes['start'] = function (root) {
+        var en = lang() === 'en';
         var card = h('div', 'card stack');
-        card.style.marginTop = '40px';
-        card.appendChild(h('h1', '', lang() === 'en' ? 'Welcome to Lina' : 'أهلاً بيك في Lina'));
-        card.appendChild(h('p', 'muted', t('tagline')));
+        card.style.marginTop = '18px';
+        card.appendChild(h('h1', '', en ? 'Who are you?' : 'إنت مين؟'));
+        card.appendChild(h('p', 'muted', en
+            ? 'Pick your side so the app opens in your colours, then write your name and your phone number.'
+            : 'اختار جانبك عشان التطبيق يفتح بألوانك، وبعدها اكتب اسمك ورقم تليفونك.'));
 
         var accountType = roleOf();
-        if (accountType === 'merchant') accountType = 'groom';
-        var roleRow = h('div', 'role-pick');
-        var merchantLink = null;
-        ['groom', 'bride'].forEach(function (key) {
-            var b = h('button', 'role-btn' + (accountType === key ? ' is-on' : ''), t(key));
+        if (accountType === 'merchant' || !accountType) accountType = '';
+
+        var roleRow = h('div', 'stack');
+        roleRow.style.gap = '10px';
+        [['groom', en ? 'Groom' : 'عريس', en ? 'Black & gold' : 'أسود وذهبي', 'rg-groom'],
+         ['bride', en ? 'Bride' : 'عروسة', en ? 'Soft rose' : 'وردي هادي', 'rg-bride']].forEach(function (row) {
+            var b = h('button', 'rg-card ' + row[3]);
             b.type = 'button';
-            b.dataset.role = key;
+            b.dataset.role = row[0];
+            b.style.width = '100%';
+            var sw = h('span', 'rg-swatch');
+            b.appendChild(sw);
+            var txt = h('span');
+            txt.appendChild(h('b', '', row[1]));
+            txt.appendChild(h('span', 'rg-sub2', row[2]));
+            b.appendChild(txt);
+            if (accountType === row[0]) b.className += ' is-on';
             b.addEventListener('click', function () {
-                accountType = key;
+                accountType = row[0];
                 Array.prototype.forEach.call(roleRow.children, function (c) {
-                    if (c.dataset && c.dataset.role) c.className = 'role-btn' + (c.dataset.role === key ? ' is-on' : '');
+                    c.className = 'rg-card ' + (c.dataset.role === 'groom' ? 'rg-groom' : 'rg-bride');
+                    if (c.dataset.role === row[0]) c.className += ' is-on';
                 });
+                /* الاختيار نفسه هو اللحظة اللي بنحفظ فيها الدور والثيم */
                 S.settings.roleChosen = true;
-                S.settings.pendingRole = key;
-                S.settings.theme = key;
+                S.settings.pendingRole = row[0];
+                S.settings.theme = row[0];
                 save();
                 applyTheme();
+                paintBtn();
             });
             roleRow.appendChild(b);
         });
         card.appendChild(roleRow);
-        merchantLink = h('button', 'merchant-link', lang() === 'en' ? 'I am a merchant' : 'أنا تاجر');
-        merchantLink.type = 'button';
-        merchantLink.addEventListener('click', function () {
-            accountType = 'merchant';
-            Array.prototype.forEach.call(roleRow.children, function (c) { if (c.dataset) c.className = 'role-btn'; });
-            S.settings.roleChosen = true;
-            S.settings.pendingRole = 'merchant';
-            S.settings.theme = 'merchant';
-            save();
-            applyTheme();
-            weddingWrap.style.display = 'none';
-            toast(lang() === 'en' ? 'Merchant account' : 'حساب تاجر');
-        });
-        card.appendChild(merchantLink);
-        var loginLink = h('button', 'merchant-link', lang() === 'en' ? 'I already have an account - sign in' : 'عندي حساب بالفعل — ادخل');
-        loginLink.type = 'button';
-        loginLink.addEventListener('click', openSignIn);
-        card.appendChild(loginLink);
-        if (accountType === 'merchant') weddingWrap.style.display = 'none';
 
-        var nameInput = textInput(t('name'), 'text', lang() === 'en' ? 'Your name' : 'اكتب اسمك');
-        var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
-        var partnerInput = textInput(t('partnerName'), 'text', lang() === 'en' ? 'Partner name' : 'اسم الطرف التاني');
-        var dateInput = textInput(t('weddingDate'), 'date', '');
-        var weddingWrap = h('div', 'stack');
-        weddingWrap.appendChild(partnerInput.wrap);
-        weddingWrap.appendChild(dateInput.wrap);
+        var nameInput = textInput(en ? 'Your name' : 'اسمك', 'text', en ? 'Your name' : 'اكتب اسمك');
+        var phoneInput = textInput(en ? 'Your phone' : 'رقم تليفونك', 'tel', '01xxxxxxxxx');
+        if (S.profile) {
+            if (S.profile.name) nameInput.input.value = S.profile.name;
+            if (S.profile.phone) phoneInput.input.value = S.profile.phone;
+        }
+        card.appendChild(nameInput.wrap);
+        card.appendChild(phoneInput.wrap);
 
         var citySel = h('select', 'select');
-        var phOpt = h('option', '', lang() === 'en' ? 'Choose your governorate' : 'اختار محافظتك');
+        var phOpt = h('option', '', en ? 'Choose your governorate (optional)' : 'اختار محافظتك (اختياري)');
         phOpt.value = '';
         citySel.appendChild(phOpt);
         GOVS.forEach(function (g) {
@@ -749,43 +747,66 @@
             citySel.appendChild(o);
         });
         if (S.profile && S.profile.city) citySel.value = S.profile.city;
+        card.appendChild(field(en ? 'Your governorate' : 'محافظتك', citySel));
 
         var err = h('p', 'error', '');
-        var btn = h('button', 'btn btn-wide', t('start'));
+        card.appendChild(err);
+        var btn = h('button', 'btn btn-wide', en ? 'Start' : 'ابدأ');
         btn.type = 'button';
+        card.appendChild(btn);
+
+        function ready() {
+            var name = nameInput.input.value.trim();
+            var phone = phoneInput.input.value.trim().replace(/[\s\-()]/g, '').replace(/^\+/, '');
+            return !!accountType && name.length >= 2 && /^[0-9]{8,15}$/.test(phone);
+        }
+        function paintBtn() {
+            btn.disabled = !ready();
+            btn.style.opacity = btn.disabled ? '.55' : '1';
+        }
+        paintBtn();
+        nameInput.input.addEventListener('input', paintBtn);
+        phoneInput.input.addEventListener('input', paintBtn);
+
         btn.addEventListener('click', function () {
             err.textContent = '';
             var name = nameInput.input.value.trim();
             var phone = phoneInput.input.value.trim().replace(/[\s\-()]/g, '');
+            if (!accountType) { err.textContent = en ? 'Pick groom or bride first.' : 'اختار عريس ولا عروسة الأول.'; return; }
             if (name.length < 2) { nameInput.input.className = 'input bad'; err.textContent = t('required'); return; }
             if (!/^[0-9]{8,15}$/.test(phone.replace(/^\+/, ''))) { phoneInput.input.className = 'input bad'; err.textContent = t('phoneBad'); return; }
-            if (!citySel.value) { err.textContent = lang() === 'en' ? 'Pick your governorate first.' : 'اختار محافظتك الأول، عشان نوريك اللي قريب منك.'; return; }
             S.profile = {
                 name: name,
                 phone: phone,
                 accountType: accountType,
-                partnerName: accountType === 'merchant' ? '' : partnerInput.input.value.trim(),
-                weddingDate: accountType === 'merchant' ? '' : dateInput.input.value,
-                city: citySel.value,
+                partnerName: '',
+                weddingDate: '',
+                city: citySel.value || '',
                 idNumber: ''
             };
-            if (accountType === 'merchant' && !S.merchant) S.merchant = { name: name, phone: phone, type: 'furniture', products: [] };
             S.settings.roleChosen = true;
             S.settings.pendingRole = accountType;
-            S.settings.theme = accountType === 'merchant' ? 'merchant' : accountType;
+            S.settings.theme = accountType;
             save();
-            syncProfile();
+            if (typeof syncProfile === 'function') syncProfile();
             applyTheme();
-            toast((lang() === 'en' ? 'Welcome ' : 'أهلاً ') + name);
+            toast((en ? 'Welcome ' : 'أهلاً ') + name);
             go('#/');
         });
 
-        card.appendChild(nameInput.wrap);
-        card.appendChild(phoneInput.wrap);
-        card.appendChild(field(lang() === 'en' ? 'Your governorate' : 'محافظتك', citySel));
-        card.appendChild(weddingWrap);
-        card.appendChild(err);
-        card.appendChild(btn);
+        var merchantLink = h('button', 'merchant-link', en ? 'I am a merchant' : 'أنا تاجر');
+        merchantLink.type = 'button';
+        merchantLink.addEventListener('click', function () {
+            accountType = 'merchant';
+            S.settings.roleChosen = true;
+            S.settings.pendingRole = 'merchant';
+            S.settings.theme = 'merchant';
+            save();
+            applyTheme();
+            paintBtn();
+            toast(en ? 'Merchant account' : 'حساب تاجر');
+        });
+        card.appendChild(merchantLink);
         root.appendChild(card);
     };
 
