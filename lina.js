@@ -811,6 +811,19 @@
             root.appendChild(adm);
         }
 
+        if (p.accountType === 'merchant') {
+            var shopCard = h('div', 'card stack');
+            shopCard.appendChild(h('h2', '', lang() === 'en' ? 'My shop' : 'متجري'));
+            shopCard.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'Add your shop details and products; customers see published shops.'
+                : 'ضيف بيانات متجرك ومنتجاتك، والعملاء بيشوفوا المتاجر المنشورة.'));
+            var shopBtn = h('button', 'btn btn-soft', lang() === 'en' ? 'Open my shop' : 'افتح متجري');
+            shopBtn.type = 'button';
+            shopBtn.addEventListener('click', function () { go('#/market'); });
+            shopCard.appendChild(shopBtn);
+            root.appendChild(shopCard);
+        }
+
         var backupCard = h('div', 'card stack');
         backupCard.appendChild(h('h2', '', t('backup')));
         var exp = h('button', 'btn btn-soft btn-sm', t('exportData'));
@@ -1475,6 +1488,190 @@
 
     /* ---------------- market ---------------- */
 
+
+    /* ---------------- merchants (Supabase) ---------------- */
+
+    function sbFetch(path, options) {
+        var opts = options || {};
+        var session = getSession();
+        var headers = {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': 'application/json'
+        };
+        if (session && session.token) headers.Authorization = 'Bearer ' + session.token;
+        if (opts.headers) for (var k in opts.headers) headers[k] = opts.headers[k];
+        return fetch(SUPABASE_URL + '/rest/v1/' + path, {
+            method: opts.method || 'GET',
+            headers: headers,
+            body: opts.body ? JSON.stringify(opts.body) : undefined
+        }).then(function (r) {
+            var text = r.text();
+            return text.then(function (body) {
+                var data = null;
+                try { data = body ? JSON.parse(body) : null; } catch (e) { data = body; }
+                return { ok: r.ok, status: r.status, data: data };
+            });
+        });
+    }
+
+    function myShop() {
+        var session = getSession();
+        if (!session) return Promise.resolve(null);
+        return sbFetch('merchant_shops?owner=eq.' + session.userId + '&select=*,merchant_products(*)')
+            .then(function (res) { return res.ok && Array.isArray(res.data) ? res.data[0] || null : null; })
+            .catch(function () { return null; });
+    }
+
+    function saveShop(fields) {
+        var session = getSession();
+        if (!session) return Promise.reject(new Error('signin-required'));
+        return sbFetch('merchant_shops?on_conflict=owner', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+            body: Object.assign({ owner: session.userId }, fields)
+        });
+    }
+
+    function addShopProduct(shopId, product) {
+        return sbFetch('merchant_products', {
+            method: 'POST',
+            headers: { Prefer: 'return=representation' },
+            body: Object.assign({ shop_id: shopId }, product)
+        });
+    }
+
+    function publicShops() {
+        return sbFetch('merchant_shops?published=eq.true&select=*,merchant_products(*)')
+            .then(function (res) { return res.ok && Array.isArray(res.data) ? res.data : []; })
+            .catch(function () { return []; });
+    }
+
+    var SHOP_CATS = [
+        { id: 'furniture', ar: 'أثاث وعفش', en: 'Furniture' },
+        { id: 'appliances', ar: 'أجهزة منزلية', en: 'Home appliances' },
+        { id: 'makeup', ar: 'ميكب ارتيست', en: 'Makeup' },
+        { id: 'halls', ar: 'قاعات أفراح', en: 'Wedding halls' },
+        { id: 'movers', ar: 'نقل عفش', en: 'Movers' }
+    ];
+
+    function shopCatName(id) {
+        for (var i = 0; i < SHOP_CATS.length; i++) if (SHOP_CATS[i].id === id) return SHOP_CATS[i][lang()];
+        return id;
+    }
+
+    function openShopSheet(existing) {
+        openSheet(lang() === 'en' ? 'My shop' : 'متجري', function (sheet, close) {
+            var nameInput = textInput(lang() === 'en' ? 'Shop name' : 'اسم النشاط', 'text', '');
+            nameInput.input.value = existing && existing.business_name || (S.profile && S.profile.name) || '';
+            var areaInput = textInput(lang() === 'en' ? 'Area' : 'المنطقة', 'text', '');
+            areaInput.input.value = existing && existing.area || '';
+            var cityInput = textInput(lang() === 'en' ? 'City' : 'المدينة', 'text', '');
+            cityInput.input.value = existing && existing.city || '';
+            var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
+            phoneInput.input.value = existing && existing.phone || (S.profile && S.profile.phone) || '';
+            var catSel = h('select', 'select');
+            SHOP_CATS.forEach(function (c) {
+                var o = h('option', '', c[lang()]);
+                o.value = c.id;
+                if (existing && existing.category === c.id) o.selected = true;
+                catSel.appendChild(o);
+            });
+            var pubWrap = h('label', 'row');
+            var pubBox = h('input');
+            pubBox.type = 'checkbox';
+            pubBox.checked = existing ? !!existing.published : true;
+            pubWrap.appendChild(pubBox);
+            pubWrap.appendChild(h('span', '', lang() === 'en' ? 'Publish my shop' : 'انشر متجري'));
+            sheet.appendChild(nameInput.wrap);
+            sheet.appendChild(catSel ? field(t('category'), catSel) : null);
+            sheet.appendChild(areaInput.wrap);
+            sheet.appendChild(cityInput.wrap);
+            sheet.appendChild(phoneInput.wrap);
+            sheet.appendChild(pubWrap);
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+            var btn = h('button', 'btn btn-wide', t('save'));
+            btn.type = 'button';
+            btn.addEventListener('click', function () {
+                if (!getSession()) { err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.'; return; }
+                var name = nameInput.input.value.trim();
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                btn.disabled = true;
+                saveShop({
+                    business_name: name,
+                    category: catSel.value,
+                    area: areaInput.input.value.trim(),
+                    city: cityInput.input.value.trim(),
+                    phone: phoneInput.input.value.trim(),
+                    published: pubBox.checked
+                }).then(function (res) {
+                    btn.disabled = false;
+                    if (!res.ok) { err.textContent = 'خطأ: ' + JSON.stringify(res.data).slice(0, 120); return; }
+                    close();
+                    toast(t('saved'));
+                    render();
+                }, function () {
+                    btn.disabled = false;
+                    err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.';
+                });
+            });
+            sheet.appendChild(btn);
+        });
+    }
+
+    function openProductForm(shopId) {
+        openSheet(t('addProduct'), function (sheet, close) {
+            var nameInput = textInput(t('productName'), 'text', '');
+            var priceInput = textInput(t('price'), 'number', '0');
+            var deliveryInput = textInput(t('delivery'), 'number', '0');
+            var discountInput = textInput(t('discount') + ' %', 'number', '0');
+            sheet.appendChild(nameInput.wrap);
+            var row = h('div', 'row');
+            row.appendChild(priceInput.wrap);
+            row.appendChild(deliveryInput.wrap);
+            sheet.appendChild(row);
+            sheet.appendChild(discountInput.wrap);
+            var imageUrl = '';
+            var pickBtn = h('button', 'btn btn-soft btn-sm', t('images'));
+            pickBtn.type = 'button';
+            var fileInput = h('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.style.display = 'none';
+            fileInput.addEventListener('change', function () {
+                var f = fileInput.files && fileInput.files[0];
+                if (!f) return;
+                shrinkImage(f, function (dataUrl) { imageUrl = dataUrl; toast(t('saved')); });
+            });
+            pickBtn.addEventListener('click', function () { fileInput.click(); });
+            sheet.appendChild(pickBtn);
+            sheet.appendChild(fileInput);
+            var err = h('p', 'error', '');
+            sheet.appendChild(err);
+            var saveBtn = h('button', 'btn btn-wide', t('saveProduct'));
+            saveBtn.type = 'button';
+            saveBtn.addEventListener('click', function () {
+                var name = nameInput.input.value.trim();
+                if (name.length < 2) { err.textContent = t('required'); return; }
+                saveBtn.disabled = true;
+                addShopProduct(shopId, {
+                    name: name,
+                    price: Number(priceInput.input.value) || 0,
+                    delivery: Number(deliveryInput.input.value) || 0,
+                    discount: Number(discountInput.input.value) || 0,
+                    image_url: imageUrl || null
+                }).then(function (res) {
+                    saveBtn.disabled = false;
+                    if (!res.ok) { err.textContent = 'خطأ: ' + JSON.stringify(res.data).slice(0, 120); return; }
+                    close();
+                    toast(t('saved'));
+                    render();
+                });
+            });
+            sheet.appendChild(saveBtn);
+        });
+    }
+
     routes['market'] = function (root) {
         root.appendChild(h('h1', '', t('merchantsTitle')));
         var vendors = window.LINA_VENDORS;
@@ -1482,78 +1679,168 @@
         var list = h('div', 'stack');
         list.style.marginTop = '10px';
         chips.style.margin = '10px 0';
-
-        function showVendors(section) {
-            list.innerHTML = '';
-            section.items.forEach(function (item) {
-                var card = h('div', 'card stack');
-                var head = h('div', 'row row-wrap');
-                head.appendChild(h('b', '', item.name));
-                var areaText = [item.area, item.city].filter(Boolean).join(' · ');
-                if (areaText) head.appendChild(h('span', 'badge', areaText));
-                if (item.rating) head.appendChild(h('span', 'badge ok', '* ' + item.rating + (item.reviews ? ' (' + item.reviews + ')' : '')));
-                if (item.phone) {
-                    var verified = item.phone_source === 'official_website';
-                    head.appendChild(h('span', 'badge' + (verified ? ' ok' : ''), verified
-                        ? (lang() === 'en' ? 'Verified' : 'متحقق')
-                        : (lang() === 'en' ? 'Listed' : 'مسجل')));
-                }
-                card.appendChild(head);
-                var desc = lang() === 'en' ? item.description_en : item.description_ar;
-                if (desc) card.appendChild(h('p', 'muted', desc));
-                var actions = h('div', 'row row-wrap');
-                if (item.link) {
-                    var a = h('a', 'btn btn-soft btn-sm', lang() === 'en' ? 'Link' : 'اللينك');
-                    a.href = item.link;
-                    a.target = '_blank';
-                    a.rel = 'noopener';
-                    actions.appendChild(a);
-                }
-                if (item.phone) {
-                    var call = h('a', 'btn btn-sm', t('call'));
-                    call.href = 'tel:' + String(item.phone).replace(/\s/g, '');
-                    actions.appendChild(call);
-                }
-                card.appendChild(actions);
-                list.appendChild(card);
-            });
-        }
-
-        function showProducts() {
-            list.innerHTML = '';
-            var addBtn = h('button', 'btn btn-soft btn-sm', t('addProduct'));
-            addBtn.type = 'button';
-            addBtn.addEventListener('click', openProductSheet);
-            list.appendChild(addBtn);
-            var products = S.products || [];
-            if (!products.length) {
-                list.appendChild(h('div', 'empty', t('merchantEmpty')));
-                return;
-            }
-            products.slice().reverse().forEach(function (pr) {
-                var card = h('div', 'card row');
-                if (pr.image) {
-                    var img = h('img', 'thumb');
-                    img.src = pr.image;
-                    card.appendChild(img);
-                }
-                var main = h('div', 'item-main');
-                main.appendChild(h('div', 'item-name', pr.name));
-                var sub = h('div', 'item-sub');
-                sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
-                if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
-                if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
-                main.appendChild(sub);
-                card.appendChild(main);
-                list.appendChild(card);
-            });
-        }
+        var isMerchant = S.profile && S.profile.accountType === 'merchant';
 
         function paintChips(activeId) {
             Array.prototype.forEach.call(chips.children, function (c) {
                 c.className = c.dataset.sec === activeId ? 'chip is-on' : 'chip';
             });
         }
+
+        function vendorCard(item, section) {
+            var card = h('div', 'card stack');
+            var head = h('div', 'row row-wrap');
+            head.appendChild(h('b', '', item.name));
+            var areaText = [item.area, item.city].filter(Boolean).join(' · ');
+            if (areaText) head.appendChild(h('span', 'badge', areaText));
+            if (item.rating) head.appendChild(h('span', 'badge ok', '* ' + item.rating + (item.reviews ? ' (' + item.reviews + ')' : '')));
+            if (item.phone) {
+                var verified = item.phone_source === 'official_website';
+                head.appendChild(h('span', 'badge' + (verified ? ' ok' : ''), verified
+                    ? (lang() === 'en' ? 'Verified' : 'متحقق')
+                    : (lang() === 'en' ? 'Listed' : 'مسجل')));
+            }
+            card.appendChild(head);
+            var desc = lang() === 'en' ? item.description_en : item.description_ar;
+            if (desc) card.appendChild(h('p', 'muted', desc));
+            var actions = h('div', 'row row-wrap');
+            if (item.link) {
+                var a = h('a', 'btn btn-soft btn-sm', lang() === 'en' ? 'Link' : 'اللينك');
+                a.href = item.link;
+                a.target = '_blank';
+                a.rel = 'noopener';
+                actions.appendChild(a);
+            }
+            if (item.phone) {
+                var call = h('a', 'btn btn-sm', t('call'));
+                call.href = 'tel:' + String(item.phone).replace(/\s/g, '');
+                actions.appendChild(call);
+            }
+            card.appendChild(actions);
+            return card;
+        }
+
+        function showVendors(section) {
+            list.innerHTML = '';
+            section.items.forEach(function (item) { list.appendChild(vendorCard(item, section)); });
+        }
+
+        function showShop() {
+            list.innerHTML = '';
+            var loading = h('p', 'muted', lang() === 'en' ? 'Loading your shop…' : 'بنجيب متجرك…');
+            list.appendChild(loading);
+            myShop().then(function (shop) {
+                list.innerHTML = '';
+                if (!getSession()) {
+                    list.appendChild(h('p', 'muted', lang() === 'en' ? 'Sign in from Settings to manage your shop.' : 'سجّل دخولك من الإعدادات عشان تدير متجرك.'));
+                    return;
+                }
+                var card = h('div', 'card stack');
+                if (shop) {
+                    var head = h('div', 'row row-wrap');
+                    head.appendChild(h('b', '', shop.business_name));
+                    head.appendChild(h('span', 'badge' + (shop.published ? ' ok' : ''), shop.published
+                        ? (lang() === 'en' ? 'Published' : 'منشور')
+                        : (lang() === 'en' ? 'Hidden' : 'مخفي')));
+                    card.appendChild(head);
+                    card.appendChild(h('p', 'muted', [shopCatName(shop.category), shop.area, shop.city, shop.phone].filter(Boolean).join(' · ')));
+                    var editBtn = h('button', 'btn btn-soft btn-sm', t('edit'));
+                    editBtn.type = 'button';
+                    editBtn.addEventListener('click', function () { openShopSheet(shop); });
+                    card.appendChild(editBtn);
+                    var addBtn = h('button', 'btn btn-sm', t('addProduct'));
+                    addBtn.type = 'button';
+                    addBtn.addEventListener('click', function () { openProductForm(shop.id); });
+                    card.appendChild(addBtn);
+                    list.appendChild(card);
+                    (shop.merchant_products || []).forEach(function (pr) {
+                        var pc = h('div', 'card row');
+                        if (pr.image_url) {
+                            var im = h('img', 'thumb');
+                            im.src = pr.image_url;
+                            pc.appendChild(im);
+                        }
+                        var main = h('div', 'item-main');
+                        main.appendChild(h('div', 'item-name', pr.name));
+                        var sub = h('div', 'item-sub');
+                        sub.appendChild(h('span', '', money(pr.price) + ' ' + cur()));
+                        if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+                        if (pr.discount) sub.appendChild(h('span', '', t('discount') + ': ' + pr.discount + '%'));
+                        main.appendChild(sub);
+                        pc.appendChild(main);
+                        list.appendChild(pc);
+                    });
+                } else {
+                    card.appendChild(h('p', 'muted', lang() === 'en' ? 'Create your shop so customers can see your products.' : 'اعمل متجرك عشان العملاء يشوفوا منتجاتك.'));
+                    var createBtn = h('button', 'btn', lang() === 'en' ? 'Create my shop' : 'اعمل متجري');
+                    createBtn.type = 'button';
+                    createBtn.addEventListener('click', function () { openShopSheet(null); });
+                    card.appendChild(createBtn);
+                    list.appendChild(card);
+                }
+            });
+        }
+
+        function showPublicShops() {
+            list.innerHTML = '';
+            var loading = h('p', 'muted', lang() === 'en' ? 'Loading shops…' : 'بنجيب المتاجر…');
+            list.appendChild(loading);
+            publicShops().then(function (shops) {
+                list.innerHTML = '';
+                if (!shops.length) {
+                    list.appendChild(h('div', 'empty', lang() === 'en' ? 'No published shops yet.' : 'مفيش متاجر منشورة لسه.'));
+                    return;
+                }
+                shops.forEach(function (shop) {
+                    var card = h('div', 'card stack');
+                    var head = h('div', 'row row-wrap');
+                    head.appendChild(h('b', '', shop.business_name));
+                    head.appendChild(h('span', 'badge', shopCatName(shop.category)));
+                    var areaText = [shop.area, shop.city].filter(Boolean).join(' · ');
+                    if (areaText) head.appendChild(h('span', 'badge', areaText));
+                    card.appendChild(head);
+                    var actions = h('div', 'row row-wrap');
+                    if (shop.phone) {
+                        var call = h('a', 'btn btn-sm', t('call'));
+                        call.href = 'tel:' + String(shop.phone).replace(/\s/g, '');
+                        actions.appendChild(call);
+                    }
+                    card.appendChild(actions);
+                    (shop.merchant_products || []).forEach(function (pr) {
+                        var line = h('div', 'row');
+                        if (pr.image_url) {
+                            var im = h('img', 'thumb');
+                            im.src = pr.image_url;
+                            line.appendChild(im);
+                        }
+                        var main = h('div', 'item-main');
+                        main.appendChild(h('div', 'item-name', pr.name));
+                        var sub = h('div', 'item-sub');
+                        var finalPrice = pr.discount ? Math.round(pr.price * (1 - pr.discount / 100)) : pr.price;
+                        sub.appendChild(h('span', '', money(finalPrice) + ' ' + cur()));
+                        if (pr.discount) sub.appendChild(h('span', 'badge warn', '-' + pr.discount + '%'));
+                        if (pr.delivery) sub.appendChild(h('span', '', t('delivery') + ': ' + money(pr.delivery)));
+                        main.appendChild(sub);
+                        line.appendChild(main);
+                        card.appendChild(line);
+                    });
+                    list.appendChild(card);
+                });
+            });
+        }
+
+        if (isMerchant) {
+            var shopChip = h('button', 'chip', lang() === 'en' ? 'My shop' : 'متجري');
+            shopChip.type = 'button';
+            shopChip.dataset.sec = 'shop';
+            shopChip.addEventListener('click', function () { paintChips('shop'); showShop(); });
+            chips.appendChild(shopChip);
+        }
+        var shopsChip = h('button', 'chip', lang() === 'en' ? 'Merchant products' : 'منتجات التجار');
+        shopsChip.type = 'button';
+        shopsChip.dataset.sec = 'shops';
+        shopsChip.addEventListener('click', function () { paintChips('shops'); showPublicShops(); });
+        chips.appendChild(shopsChip);
 
         if (vendors && vendors.sections && vendors.sections.length) {
             vendors.sections.forEach(function (section) {
@@ -1567,23 +1854,18 @@
                 chips.appendChild(chip);
             });
         }
-        var prodChip = h('button', 'chip', lang() === 'en' ? 'My products' : 'منتجاتي');
-        prodChip.type = 'button';
-        prodChip.dataset.sec = 'products';
-        prodChip.addEventListener('click', function () {
-            paintChips('products');
-            showProducts();
-        });
-        chips.appendChild(prodChip);
         root.appendChild(chips);
         root.appendChild(list);
 
-        if (vendors && vendors.sections && vendors.sections.length) {
+        if (isMerchant) {
+            paintChips('shop');
+            showShop();
+        } else if (vendors && vendors.sections && vendors.sections.length) {
             paintChips(vendors.sections[0].id);
             showVendors(vendors.sections[0]);
         } else {
-            paintChips('products');
-            showProducts();
+            paintChips('shops');
+            showPublicShops();
         }
     };
 
@@ -1679,10 +1961,56 @@
                 var row = h('div', 'card row');
                 var main = h('div', 'item-main');
                 main.appendChild(h('div', 'item-name', u.display_name || u.email || u.id));
-                main.appendChild(h('div', 'item-sub', (u.email || '') + ' · ' + (u.role || 'user')));
+                main.appendChild(h('div', 'item-sub', (u.email || '') + ' · ' + (u.role || 'user') + (u.suspended ? ' · موقوف' : '')));
                 row.appendChild(main);
+                var toggle = h('button', 'btn btn-ghost btn-sm', u.suspended ? 'تشغيل' : 'إيقاف');
+                toggle.type = 'button';
+                toggle.addEventListener('click', function () {
+                    toggle.disabled = true;
+                    sbFetch('rpc/lina_admin_set_suspended', {
+                        method: 'POST',
+                        body: { p_user: u.id, p_suspended: !u.suspended }
+                    }).then(function (res) {
+                        toggle.disabled = false;
+                        if (res.ok) { toast(t('saved')); render(); }
+                        else toast('خطأ: ' + JSON.stringify(res.data).slice(0, 90));
+                    });
+                });
+                row.appendChild(toggle);
                 out.appendChild(row);
             });
+
+            var shopsOut = h('div', 'stack');
+            shopsOut.style.marginTop = '18px';
+            out.appendChild(h('h2', '', 'المتاجر'));
+            out.appendChild(shopsOut);
+            sbFetch('merchant_shops?select=*,merchant_products(*)&order=created_at.desc')
+                .then(function (res) {
+                    var shops = res.ok && Array.isArray(res.data) ? res.data : [];
+                    if (!shops.length) { shopsOut.appendChild(h('p', 'muted', 'مفيش متاجر.')); return; }
+                    shops.forEach(function (shop) {
+                        var card = h('div', 'card row');
+                        var main = h('div', 'item-main');
+                        main.appendChild(h('div', 'item-name', shop.business_name));
+                        main.appendChild(h('div', 'item-sub', [shopCatName(shop.category), shop.city, (shop.merchant_products || []).length + ' منتج', shop.published ? 'منشور' : 'مخفي'].filter(Boolean).join(' · ')));
+                        card.appendChild(main);
+                        var pub = h('button', 'btn btn-ghost btn-sm', shop.published ? 'اخفي' : 'انشر');
+                        pub.type = 'button';
+                        pub.addEventListener('click', function () {
+                            pub.disabled = true;
+                            sbFetch('rpc/lina_admin_set_shop_published', {
+                                method: 'POST',
+                                body: { p_shop: shop.id, p_published: !shop.published }
+                            }).then(function (r2) {
+                                pub.disabled = false;
+                                if (r2.ok) { toast(t('saved')); render(); }
+                                else toast('خطأ: ' + JSON.stringify(r2.data).slice(0, 90));
+                            });
+                        });
+                        card.appendChild(pub);
+                        shopsOut.appendChild(card);
+                    });
+                });
         }).catch(function () {
             out.innerHTML = '';
             out.appendChild(h('p', 'muted', 'مش قادر أوصل للسيرفر.'));
