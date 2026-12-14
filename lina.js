@@ -3054,9 +3054,11 @@
                 else if (c.key === 'item_line') {
                     var lineTxt = it.name + (it.note ? ' — ' + it.note : '');
                     var wG = it.warranty || {};
-                    var wYears = Number(wG.years) || 0;
                     var wBits = [];
-                    if (wYears) wBits.push('ضمان ' + wYears + (wYears === 1 ? ' سنة' : ' سنين'));
+                    var wUntil = wG.until ? String(wG.until).slice(0, 10) : '';
+                    var wYears = Number(wG.years) || 0;
+                    if (wUntil) wBits.push((lang() === 'en' ? 'warranty to ' : 'ضمان لحد ') + formatDeedDate(wUntil, false));
+                    else if (wYears) wBits.push('ضمان ' + wYears + (wYears === 1 ? ' سنة' : ' سنين'));
                     if (wG.place) wBits.push(wG.place);
                     if (wBits.length) lineTxt += ' (' + wBits.join(' · ') + ')';
                     cell = lineTxt;
