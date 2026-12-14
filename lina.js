@@ -446,6 +446,9 @@
         var root = parts[0] || '';
         var view = routes[root] || routes[''];
         var app = document.getElementById('app');
+        var gateSess = getSession();
+        if (!gateSess) { renderAuthGate(app); return; }
+        if (!codeOkFor(gateSess.userId)) { renderCodeGate(app, gateSess); return; }
         app.innerHTML = '';
         if (path !== '/start') {
             /* الشريط العلوي: أدوات التحكم ناحية الشريط الجانبي، واللوجو وكلامه في الناحية التانية.
@@ -2250,6 +2253,8 @@
     }
 
     function signOut() {
+        var s0 = getSession();
+        if (s0 && s0.userId) clearCodeOk(s0.userId);
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
         toast(t('saved'));
         reloadState();
@@ -4776,6 +4781,190 @@
         wrap.appendChild(inner);
         document.getElementById('overlay-root').appendChild(wrap);
         return wrap;
+    }
+
+    /* ---------------- بوابة الدخول: إيميل وباسورد، وبعدها كود على الإيميل ---------------- */
+
+    var CODE_OK_KEY = 'lina.codeok.';
+
+    function codeOkFor(id) {
+        try { return localStorage.getItem(CODE_OK_KEY + id) === '1'; } catch (e) { return false; }
+    }
+    function markCodeOk(id) {
+        try { localStorage.setItem(CODE_OK_KEY + id, '1'); } catch (e) { /* ignore */ }
+    }
+    function clearCodeOk(id) {
+        try { localStorage.removeItem(CODE_OK_KEY + id); } catch (e) { /* ignore */ }
+    }
+
+    function gateShell(app, sub) {
+        app.innerHTML = '';
+        var wrap = h('div', 'gate');
+        var brand = h('div', 'gate-brand');
+        var lg = h('img', 'gate-logo');
+        lg.src = './icons/icon-192.png';
+        lg.alt = 'Lina';
+        brand.appendChild(lg);
+        brand.appendChild(h('div', 'gate-name', 'Lina'));
+        wrap.appendChild(brand);
+        if (sub) wrap.appendChild(h('p', 'gate-sub', sub));
+        var card = h('div', 'card stack');
+        wrap.appendChild(card);
+        app.appendChild(wrap);
+        return card;
+    }
+
+    function issueCode() {
+        return sbFetch('rpc/lina_code_issue', { method: 'POST', body: {} })
+            .then(function (res) {
+                if (!res.ok) return 'error';
+                return String(res.data == null ? '' : res.data).replace(/"/g, '');
+            })
+            .catch(function () { return 'error'; });
+    }
+
+    function askCode() {
+        return issueCode().then(function () { render(); });
+    }
+
+    function renderAuthGate(app) {
+        var en = lang() === 'en';
+        var card = gateShell(app, en
+            ? 'Sign in to open your list. Nothing opens without an account.'
+            : 'ادخل بحسابك عشان تفتح قايمتك. مفيش حاجة بتتفتح من غير حساب.');
+
+        var email = textInput(t('email'), 'email', 'you@example.com');
+        email.input.setAttribute('autocomplete', 'email');
+        card.appendChild(email.wrap);
+        var pass = textInput(t('password'), 'password', '');
+        pass.input.setAttribute('autocomplete', 'current-password');
+        card.appendChild(pass.wrap);
+        var err = h('p', 'error', '');
+        card.appendChild(err);
+
+        var inBtn = h('button', 'btn btn-wide', t('signIn'));
+        inBtn.type = 'button';
+        card.appendChild(inBtn);
+        var upBtn = h('button', 'btn btn-ghost btn-wide', t('signUp'));
+        upBtn.type = 'button';
+        card.appendChild(upBtn);
+        card.appendChild(h('p', 'tiny', en
+            ? 'First time? Press «New account», choose a password, and we email you a code to open the list.'
+            : 'أول مرة؟ دوس «حساب جديد»، اختار باسورد، وهنبعتلك كود على إيميلك تفتح بيه القايمة.'));
+
+        function creds() {
+            var em = email.input.value.trim();
+            var pw = pass.input.value;
+            if (!em || em.indexOf('@') < 1) { err.textContent = en ? 'Type your email first.' : 'اكتب الإيميل الأول.'; return null; }
+            if (!pw || pw.length < 6) { err.textContent = en ? 'Password must be at least 6 characters.' : 'الباسورد لازم 6 حروف على الأقل.'; return null; }
+            return { em: em, pw: pw };
+        }
+
+        inBtn.addEventListener('click', function () {
+            err.textContent = '';
+            var c = creds();
+            if (!c) return;
+            inBtn.disabled = true;
+            authRequest('token?grant_type=password', { email: c.em, password: c.pw })
+                .then(function (data) {
+                    if (data && data.access_token) { storeSession(data); askCode(); }
+                    else err.textContent = arabicAuthError(data);
+                })
+                .catch(function () { err.textContent = en ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر'; })
+                .then(function () { inBtn.disabled = false; });
+        });
+
+        upBtn.addEventListener('click', function () {
+            err.textContent = '';
+            var c = creds();
+            if (!c) return;
+            upBtn.disabled = true;
+            authRequest('signup', { email: c.em, password: c.pw })
+                .then(function (data) {
+                    if (data && data.access_token) { storeSession(data); askCode(); }
+                    else if (data && (data.id || data.user)) {
+                        err.textContent = en
+                            ? 'We sent you a confirmation email. Open the link in it, then come back and sign in.'
+                            : 'بعتلك إيميل تأكيد. افتح اللينك اللي جواه، وارجع هنا ودخل بالإيميل والباسورد.';
+                    } else err.textContent = arabicAuthError(data);
+                })
+                .catch(function () { err.textContent = en ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر'; })
+                .then(function () { upBtn.disabled = false; });
+        });
+    }
+
+    function renderCodeGate(app, sess) {
+        var en = lang() === 'en';
+        var card = gateShell(app, (en ? 'We sent a 6-digit code to ' : 'بعتنا كود 6 أرقام على ')
+            + (sess.email || '') + (en ? '. Type it to open your list.' : '. اكتبه عشان تفتح قايمتك.'));
+
+        var ci = textInput(en ? 'The 6-digit code' : 'الكود (6 أرقام)', 'text', '123456');
+        ci.input.setAttribute('inputmode', 'numeric');
+        ci.input.setAttribute('autocomplete', 'one-time-code');
+        ci.input.maxLength = 6;
+        card.appendChild(ci.wrap);
+        var err = h('p', 'error', '');
+        card.appendChild(err);
+
+        var okBtn = h('button', 'btn btn-wide', en ? 'Open my list' : 'افتح قايمتي');
+        okBtn.type = 'button';
+        card.appendChild(okBtn);
+        var pasteBtn = h('button', 'btn btn-soft btn-wide', en ? 'Paste the code from the email' : 'الصق الكود من الرسالة');
+        pasteBtn.type = 'button';
+        card.appendChild(pasteBtn);
+        var resend = h('button', 'btn btn-ghost btn-wide', en ? 'Send a new code' : 'ابعت كود جديد');
+        resend.type = 'button';
+        card.appendChild(resend);
+        var out = h('button', 'btn btn-ghost btn-wide', en ? 'Not me - sign out' : 'مش أنا — خروج');
+        out.type = 'button';
+        card.appendChild(out);
+        var status = h('p', 'tiny', '');
+        card.appendChild(status);
+
+        pasteBtn.addEventListener('click', function () {
+            if (!navigator.clipboard || !navigator.clipboard.readText) {
+                status.textContent = en ? 'Copy the code and paste it in the box.' : 'انسخ الكود والصقه في الخانة.';
+                return;
+            }
+            navigator.clipboard.readText().then(function (txt) {
+                var digits = String(txt || '').replace(/\D/g, '').slice(0, 6);
+                if (!digits) { status.textContent = en ? 'Nothing in the clipboard.' : 'مفيش كود في الكليبورد.'; return; }
+                ci.input.value = digits;
+                status.textContent = '';
+            }).catch(function () {
+                status.textContent = en ? 'Copy the code and paste it in the box.' : 'انسخ الكود والصقه في الخانة.';
+            });
+        });
+
+        okBtn.addEventListener('click', function () {
+            err.textContent = '';
+            var code = String(ci.input.value || '').replace(/\D/g, '');
+            if (code.length !== 6) { err.textContent = en ? 'The code is 6 digits.' : 'الكود 6 أرقام.'; return; }
+            okBtn.disabled = true;
+            sbFetch('rpc/lina_code_check', { method: 'POST', body: { p_code: code } })
+                .then(function (res) {
+                    var r = String(res.data == null ? '' : res.data).replace(/"/g, '');
+                    if (r === 'ok') { markCodeOk(sess.userId); reloadState(); return; }
+                    if (r === 'wrong') err.textContent = en ? 'That code is not right.' : 'الكود غلط.';
+                    else if (r === 'expired') err.textContent = en ? 'The code expired. Send a new one.' : 'الكود انتهى. ابعت واحد جديد.';
+                    else if (r === 'used') err.textContent = en ? 'This code was already used. Send a new one.' : 'الكود ده اتستخدم قبل كده. ابعت واحد جديد.';
+                    else err.textContent = en ? 'Send a new code first.' : 'ابعت كود جديد الأول.';
+                })
+                .catch(function () { err.textContent = en ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر'; })
+                .then(function () { okBtn.disabled = false; });
+        });
+
+        resend.addEventListener('click', function () {
+            resend.disabled = true;
+            status.textContent = en ? 'Sending…' : 'بنبعت…';
+            issueCode().then(function (r) {
+                if (r === 'throttled') status.textContent = en ? 'Wait a minute before asking again.' : 'استنى دقيقة قبل ما تطلب تاني.';
+                else if (r === 'sent') status.textContent = en ? 'A new code is on its way.' : 'بعتنا كود جديد.';
+                else status.textContent = en ? 'Could not send the code.' : 'معرفناش نبعت الكود.';
+            }).then(function () { resend.disabled = false; });
+        });
+
+        out.addEventListener('click', function () { signOut(); });
     }
 
     /* ---------------- boot ---------------- */
