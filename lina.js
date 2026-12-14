@@ -889,7 +889,10 @@
         var roleCard = h('div', 'card stack');
         roleCard.appendChild(h('h2', '', lang() === 'en' ? 'Your side' : 'نوع الحساب'));
         var roleSeg = h('div', 'seg');
-        [['groom', lang() === 'en' ? 'Groom' : 'عريس'], ['bride', lang() === 'en' ? 'Bride' : 'عروسة']].forEach(function (pair) {
+        var rolePairs = roleOf() === 'merchant'
+            ? [['merchant', lang() === 'en' ? 'Merchant' : 'تاجر']]
+            : [['groom', lang() === 'en' ? 'Groom' : 'عريس'], ['bride', lang() === 'en' ? 'Bride' : 'عروسة']];
+        rolePairs.forEach(function (pair) {
             var rb = h('button', roleOf() === pair[0] ? 'is-on' : '', pair[1]);
             rb.type = 'button';
             rb.addEventListener('click', function () {
@@ -907,12 +910,19 @@
         var themeCard = h('div', 'card stack');
         themeCard.appendChild(h('h2', '', t('theme')));
         var sw = h('div', 'swatches');
-        [
+        var themeOpts = [
             { id: 'dark', label: t('themeDark'), colors: ['#04060f', '#38e1ff'] },
             { id: 'bride', label: t('themeBride'), colors: ['#ff8fb8', '#ff5c8a'] },
             { id: 'groom', label: t('themeGroom'), colors: ['#0a0a0a', '#ffd60a'] },
             { id: 'light', label: t('themeLight'), colors: ['#f4f6fb', '#1f7bff'] }
-        ].forEach(function (th) {
+        ];
+        if (roleOf() === 'merchant') {
+            themeOpts = [
+                { id: 'merchant', label: lang() === 'en' ? 'Neutral' : 'محايد', colors: ['#0f1115', '#4f8cff'] },
+                { id: 'light', label: t('themeLight'), colors: ['#f4f6fb', '#1f7bff'] }
+            ];
+        }
+        themeOpts.forEach(function (th) {
             var b = h('button', 'swatch' + (S.settings.theme === th.id ? ' is-on' : ''));
             b.type = 'button';
             b.title = th.label;
