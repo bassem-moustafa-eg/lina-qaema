@@ -189,21 +189,23 @@
         var title = el('h3', '', 'ثبّت لينا على شاشتك');
         inner.appendChild(title);
 
-        var steps = el('ol');
-        if (isIOS()) {
-            [].concat(
-                ['افتح اللينك في متصفح Safari، مش من جوه أي تطبيق تاني.'],
-                ['دوس على زرار المشاركة اللي تحت في النص.'],
-                ['اختار «إضافة إلى الشاشة الرئيسية».'],
-                ['دوس «إضافة».']
-            ).forEach(function (t) { steps.appendChild(el('li', '', t[0])); });
-        } else {
-            [].concat(
-                ['دوس على النقط التلاتة فوق على اليمين في كروم.'],
-                ['اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'],
-                ['دوس «تثبيت».']
-            ).forEach(function (t) { steps.appendChild(el('li', '', t[0])); });
-        }
+        var steps = el('div', 'lp-steps');
+        var list = isIOS() ? [
+            'افتح اللينك في متصفح Safari، مش من جوه أي تطبيق تاني.',
+            'دوس على زرار المشاركة اللي تحت في النص.',
+            'اختار «إضافة إلى الشاشة الرئيسية».',
+            'دوس «إضافة».'
+        ] : [
+            'دوس على النقط التلاتة فوق على اليمين في كروم.',
+            'اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+            'دوس «تثبيت».'
+        ];
+        list.forEach(function (t, i) {
+            var row = el('div', 'lp-step');
+            row.appendChild(el('span', 'lp-step-n', String(i + 1)));
+            row.appendChild(el('span', 'lp-step-t', t));
+            steps.appendChild(row);
+        });
         inner.appendChild(steps);
 
         var close = el('button', 'lp-btn-ghost', 'تمام');

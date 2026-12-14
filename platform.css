@@ -3,7 +3,7 @@
 .lp-hidden { display: none !important; }
 
 .lp-overlay {
-    position: fixed; inset: 0; z-index: 9999;
+    position: fixed; inset: 0; z-index: 99998;
     background: radial-gradient(120% 80% at 50% 0%, #141a3a 0%, #05060f 55%, #04060f 100%);
     display: flex; align-items: center; justify-content: center;
     padding: 20px; overflow-y: auto; direction: rtl;
@@ -54,7 +54,7 @@
 
 /* small floating controls */
 .lp-dock {
-    position: fixed; z-index: 9000; bottom: 16px; left: 14px;
+    position: fixed; z-index: 99990; bottom: 16px; left: 14px;
     display: flex; gap: 8px; flex-direction: column; align-items: flex-start;
     direction: rtl;
 }
@@ -70,7 +70,7 @@
     background: linear-gradient(120deg, #7c5cff, #22e6ff);
 }
 .lp-sheet {
-    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: flex-end; justify-content: center;
+    position: fixed; inset: 0; z-index: 99999; display: flex; align-items: flex-end; justify-content: center;
     background: rgba(4,6,15,.72); direction: rtl; padding: 0;
 }
 .lp-sheet-inner {
@@ -80,5 +80,8 @@
     max-height: 86vh; overflow-y: auto;
 }
 .lp-sheet h3 { margin: 0 0 10px; font-size: 19px; font-weight: 900; }
-.lp-sheet ol { margin: 0 0 16px; padding-inline-start: 20px; color: #c8cde6; font-size: 14.5px; line-height: 2; }
+.lp-steps { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 18px; }
+.lp-step { display: flex; align-items: flex-start; gap: 10px; color: #c8cde6; font-size: 14.5px; line-height: 1.75; }
+.lp-step-n { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: rgba(124,92,255,.24); color: #dfe3ff; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.lp-step-t { flex: 1 1 auto; min-width: 0; }
 .lp-sheet b { color: #fff; }
