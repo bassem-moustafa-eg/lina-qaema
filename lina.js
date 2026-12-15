@@ -5644,6 +5644,7 @@
         roleOf: roleOf, setRole: setRole, showRoleGate: showRoleGate,
         invPut: invPut, invGet: invGet, invUpload: invUpload, invSignedUrl: invSignedUrl,
         pushInvoices: pushInvoices, paintInvoice: paintInvoice,
-        syncPull: syncPull, syncStart: syncStart, syncLinkId: syncLinkId, syncPushItem: syncPushItem
+        syncPull: syncPull, syncStart: syncStart, syncLinkId: syncLinkId, syncPushItem: syncPushItem,
+        buildDocPdf: buildDocPdf
     };
 })();
