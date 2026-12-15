@@ -691,7 +691,7 @@
             ],
             after: true,
             rest: [
-                ['#/partner', en ? 'Partner and linking the two accounts' : 'الشريك وربط الحسابين'],
+                ['#/partner', en ? 'Add a partner' : 'اضافه شريك'],
                 ['#/feedback', en ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'],
                 ['#/settings', t('settings')]
             ]
@@ -1645,8 +1645,15 @@
             if (draft.history && draft.history.length) {
                 var hist = h('div', 'stack');
                 hist.appendChild(h('h3', '', t('history')));
+                var myId = (getSession() || {}).userId || '';
                 draft.history.slice().reverse().forEach(function (ev) {
-                    hist.appendChild(h('div', 'kv', t('priceChanged').replace('{from}', money(ev.from)).replace('{to}', money(ev.to)) + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn')));
+                    var line = t('priceChanged').replace('{from}', money(ev.from)).replace('{to}', money(ev.to))
+                        + ' · ' + new Date(ev.at).toLocaleDateString(lang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn');
+                    if (ev.by) {
+                        line += ' · ' + (lang() === 'en' ? 'by ' : 'غيّره: ')
+                            + (ev.byId && ev.byId === myId ? (lang() === 'en' ? 'you' : 'إنت') : ev.by);
+                    }
+                    hist.appendChild(h('div', 'kv', line));
                 });
                 sheet.appendChild(hist);
             }
@@ -1661,7 +1668,13 @@
                 if (name.length < 2) { err.textContent = t('required'); return; }
                 var newPrice = Number(priceInput.input.value) || 0;
                 if (existing && Number(existing.price) !== newPrice) {
-                    draft.history = (draft.history || []).concat([{ at: new Date().toISOString(), from: Number(existing.price) || 0, to: newPrice }]);
+                    draft.history = (draft.history || []).concat([{
+                        at: new Date().toISOString(),
+                        from: Number(existing.price) || 0,
+                        to: newPrice,
+                        by: (S.profile && S.profile.name) || '',
+                        byId: (getSession() || {}).userId || ''
+                    }]);
                 }
                 draft.name = name;
                 var stdRef = draft.std ? stdItem(draft.std) : null;
@@ -1804,6 +1817,10 @@
         haveCode.type = 'button';
         haveCode.addEventListener('click', openAcceptInvite);
         card.appendChild(haveCode);
+        if (p.partnerLinkedWith) {
+            card.appendChild(h('p', 'ok', (lang() === 'en' ? 'Linked with ' : 'مربوط مع ') + p.partnerLinkedWith
+                + (lang() === 'en' ? '. The list is one for both of you now.' : '. القايمة بقت واحدة للطرفين.')));
+        }
         if (p.partnerFrom && p.partnerFrom.code) {
             card.appendChild(h('div', 'kv', (lang() === 'en' ? 'Linked with code ' : 'مربوط بكود ') + p.partnerFrom.code + (p.partnerFrom.ownerName ? ' — ' + p.partnerFrom.ownerName : '')));
             card.appendChild(h('p', 'muted', lang() === 'en' ? 'You accepted this link yourself. Nothing of yours is shared.' : 'الربط ده إنت اللي قبلته بنفسك. مفيش أي حاجة من بياناتك بتتشارك.'));
@@ -2214,10 +2231,36 @@
     };
 
     routes['partner'] = function (root) {
-        root.appendChild(h('h1', '', lang() === 'en' ? 'Partner and linking the two accounts' : 'الشريك وربط الحسابين'));
-        root.appendChild(h('p', 'muted', lang() === 'en'
-            ? 'Write your partner name and number, we make an invite code. Your partner opens the app, enters the code, and the two accounts are linked.'
-            : 'اكتب اسم شريكك ورقمه، وهنعملك كود دعوة. شريكك يفتح التطبيق ويكتب الكود، وبكده الحسابين بيتربطوا.'));
+        var en = lang() === 'en';
+        var p = S.profile || {};
+        var chosen = !!(p.partnerName || (p.partnerFrom && p.partnerFrom.code));
+        root.appendChild(h('h1', '', en ? 'Add a partner' : 'اضافه شريك'));
+
+        /* لحد ما هو يختار: مفيش كود ولا ربط ولا أي بيانات شريك معروضة */
+        if (!chosen) {
+            var pick = h('div', 'card stack');
+            pick.appendChild(h('p', 'muted', en
+                ? 'One list for the two of you. Choose how you want to start, and nothing is shared until you do.'
+                : 'قايمة واحدة لك انت وشريكك. اختار تبدأ إزاي، ومفيش أي حاجة بتتشارك قبل ما تختار.'));
+            var row = h('div', 'row row-wrap');
+            var b1 = h('button', 'btn btn-sm', en ? 'I add my partner' : 'أضيف شريكي');
+            b1.type = 'button';
+            b1.addEventListener('click', function () { openPartnerSheet(); });
+            row.appendChild(b1);
+            var b2 = h('button', 'btn btn-soft btn-sm', en ? 'I have an invite code' : 'عندي كود دعوة');
+            b2.type = 'button';
+            b2.addEventListener('click', function () { openAcceptInvite(); });
+            row.appendChild(b2);
+            pick.appendChild(row);
+            pick.appendChild(h('p', 'tiny', en
+                ? 'The invite code and the link appear only after you choose one of these.'
+                : 'كود الدعوة واللينك بيظهروا بس بعد ما تختار واحد من الاتنين.'));
+            root.appendChild(pick);
+            return;
+        }
+        root.appendChild(h('p', 'muted', en
+            ? 'Your partner is set. Send them the code below, or open it yourself if you have theirs.'
+            : 'شريكك متسجل. ابعتله الكود اللي تحت، أو اكتب كوده انت لو هو اللي بعتهولك.'));
         root.appendChild(buildPartnerCard());
     };
 
@@ -2433,6 +2476,9 @@
                 S.profile.inviteCode = makeCode();
                 save();
                 createInvite(S.profile.inviteCode, name, phone).catch(function () {});
+                linkCreate(S.profile.inviteCode, (S.profile && S.profile.name) || '').then(function (row) {
+                    if (row) syncStart();
+                });
                 close();
                 toast(t('partnerPending'));
                 render();
@@ -2462,22 +2508,23 @@
                     return;
                 }
                 out.textContent = lang() === 'en' ? 'Checking…' : 'بنجهّز…';
-                fetch(SUPABASE_URL + '/rest/v1/rpc/lina_read_invite', {
-                    method: 'POST',
-                    headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ p_code: code })
-                }).then(function (r) { return r.json(); }).then(function (rows) {
-                    var invite = Array.isArray(rows) ? rows[0] : null;
-                    if (!invite) {
-                        out.textContent = lang() === 'en' ? 'Code not found.' : 'الكود مش موجود.';
+                linkJoin(code, (S.profile && S.profile.name) || '').then(function (res) {
+                    if (!res || !res.ok) {
+                        var why = (res && res.error) || 'network';
+                        out.textContent = why === 'own-code'
+                            ? (lang() === 'en' ? 'This is your own code. Send it to your partner.' : 'ده كودك أنت. ابعته لشريكك هو اللي يدخله.')
+                            : why === 'taken'
+                                ? (lang() === 'en' ? 'This code was used already.' : 'الكود ده اتستخدم قبل كده.')
+                                : why === 'not-found'
+                                    ? (lang() === 'en' ? 'Code not found.' : 'الكود مش موجود.')
+                                    : (lang() === 'en' ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر.');
                         return;
                     }
-                    S.profile.partnerFrom = { code: code, ownerName: invite.owner_name || '' };
+                    S.profile.partnerFrom = { code: code, ownerName: res.owner_name || '' };
                     save();
-                    out.textContent = (lang() === 'en' ? 'Linked with ' : 'اتربطت مع ') + (invite.owner_name || '') + '.';
-                    setTimeout(function () { close(); render(); }, 900);
-                }).catch(function () {
-                    out.textContent = lang() === 'en' ? 'Cannot reach the server.' : 'مش قادر أوصل للسيرفر.';
+                    out.textContent = (lang() === 'en' ? 'Linked with ' : 'اتربطت مع ') + (res.owner_name || '') + '.';
+                    LINK.id = res.link_id || LINK.id;
+                    setTimeout(function () { close(); syncStart(); syncPull(); render(); }, 900);
                 });
             });
             sheet.appendChild(btn);
@@ -2814,12 +2861,14 @@
             var url = 'wss://' + host + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_KEY) + '&vsn=1.0.0';
             var ws = new WebSocket(url);
             LINK.ws = ws;
+            var sess = getSession() || {};
             ws.onopen = function () {
                 try {
                     ws.send(JSON.stringify({
                         topic: 'realtime:lina-items-' + LINK.id,
                         event: 'phx_join',
                         payload: {
+                            access_token: sess.token || '',
                             config: {
                                 postgres_changes: [
                                     { event: '*', schema: 'public', table: 'lina_items', filter: 'link_id=eq.' + LINK.id }
@@ -2848,10 +2897,64 @@
         } catch (e) { LINK.ws = null; }
     }
 
+    /* إنشاء صف الربط: صاحب الكود بيكتبه، والشريك بيدخله بعد كده */
+    function linkCreate(code, name) {
+        var headers = linkHeaders();
+        var sess = getSession();
+        if (!headers || !sess) return Promise.resolve(null);
+        return fetch(SUPABASE_URL + '/rest/v1/lina_links', {
+            method: 'POST',
+            headers: Object.assign({ 'Prefer': 'return=representation' }, headers),
+            body: JSON.stringify([{ owner_id: sess.userId, code: String(code).toUpperCase(), owner_name: name || '' }])
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+            var row = Array.isArray(rows) ? rows[0] : rows;
+            if (row && row.id) { LINK.id = row.id; return row; }
+            return null;
+        }).catch(function () { return null; });
+    }
+
+    /* الشريك بيدخل الكود، والدالة على السيرفر بتربط الحسابين */
+    function linkJoin(code, name) {
+        var headers = linkHeaders();
+        if (!headers) return Promise.resolve({ ok: false, error: 'no-session' });
+        return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_join_with_code', {
+            method: 'POST', headers: headers,
+            body: JSON.stringify({ p_code: String(code).toUpperCase(), p_name: name || '' })
+        }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'network' }; });
+    }
+
+    /* تحديث حالة الربط في بيانات الحساب: مين بقى مربوط ومين لسه */
+    function syncLinkInfo() {
+        var headers = linkHeaders();
+        if (!headers || !LINK.id) return Promise.resolve(false);
+        return fetch(SUPABASE_URL + '/rest/v1/lina_links?id=eq.' + LINK.id + '&select=owner_id,owner_name,partner_id,partner_name,linked_at', {
+            headers: headers
+        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+            var row = rows && rows[0];
+            if (!row) return false;
+            var sess = getSession() || {};
+            var iAmOwner = row.owner_id === sess.userId;
+            var otherName = iAmOwner ? row.partner_name : row.owner_name;
+            var linked = !!(row.partner_id && row.linked_at);
+            var changed = false;
+            if (linked && otherName && S.profile.partnerLinkedWith !== otherName) {
+                S.profile.partnerLinkedWith = otherName;
+                changed = true;
+            }
+            if (!linked && S.profile.partnerLinkedWith) { S.profile.partnerLinkedWith = ''; changed = true; }
+            if (changed) {
+                try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) {}
+                render();
+            }
+            return linked;
+        }).catch(function () { return false; });
+    }
+
     function syncStart() {
         if (!getSession()) return;
         syncLinkId().then(function (id) {
             if (!id) return;
+            syncLinkInfo();
             syncPull();
             syncSubscribe();
             if (!LINK.timer) {
