@@ -1,0 +1,1462 @@
+{
+  "schema_version": "1.0",
+  "meta": {
+    "id": "lina-manqulat-list",
+    "version": "1.0",
+    "generated_on": "2026-12-14",
+    "jurisdiction": "EG",
+    "doc_type_ar": "قائمة منقولات زوجية",
+    "doc_type_en": "Marriage Effects List (Egyptian قائمة منقولات)",
+    "also_known_as_ar": [
+      "القايمة",
+      "قائمة العفش والشبكة",
+      "قائمة الجهاز"
+    ],
+    "purpose_ar": "محرر يُقر فيه الزوج باستلامه منقولات الزوجة على سبيل الأمانة، وأنها ملك خالص لها، ويلتزم بردها عند الطلب أو رد قيمتها.",
+    "purpose_en": "A written instrument in which the husband acknowledges receiving the wife's household effects as a deposit (amana), that they are her sole property, and that he undertakes to return them on demand or pay their value.",
+    "languages": [
+      "ar",
+      "en"
+    ],
+    "direction": {
+      "ar": "rtl",
+      "en": "ltr"
+    },
+    "legal_basis": {
+      "summary_ar": "لا يوجد نص خاص مستقل ينظّم قائمة المنقولات؛ وهي تُعامل كمحرر عرفي يُثبت واقعة الاستلام والالتزام بالرد، وتستند إلى القواعد العامة في القانون المدني وإلى المادة 341 من قانون العقوبات رقم 58 لسنة 1937 في شأن تبديد الأشياء المسلَّمة على سبيل الأمانة.",
+      "summary_en": "No dedicated statute governs the list. It operates as a privately executed instrument evidencing receipt and an undertaking to return, resting on the general rules of the Civil Code and on Article 341 of the Penal Code (Law 58/1937) on misappropriation of property entrusted to a person.",
+      "statute": {
+        "article": "341",
+        "law": "قانون العقوبات رقم 58 لسنة 1937",
+        "url": "https://fahmqanon.com/laws/58-1937/341",
+        "note_ar": "النص الساري يعاقب بالحبس من اختلس أو استعمل أو بدد أشياء سُلّمت له على وجه الوديعة أو الإجارة أو عارية الاستعمال أو الرهن أو بصفته وكيلاً."
+      }
+    },
+    "status_of_new_family_law": {
+      "as_of": "2026-12-14",
+      "fact_ar": "مشروع قانون الأسرة (الأحوال الشخصية) المُحال إلى مجلس النواب في 29 أبريل 2026 لم يُقر ولم يُنشر في الجريدة الرسمية حتى 14 ديسمبر 2026، ومادته 47 (المنقولات ملك خالص للزوجة، وجواز إرفاق صورة القائمة بملحق عقد الزواج، وتقدير القيمة وقت المطالبة) مشروع لا نص ساري.",
+      "fact_en": "The draft Family Law referred to Parliament on 29 April 2026 had not been enacted or published in the Official Gazette as of 14 December 2026. Its Article 47 (effects are the wife's sole property; a copy of the list may be annexed to the marriage contract; value assessed at the time of claim) remains a bill, not binding law.",
+      "app_guidance_ar": "لا تُعرض في التطبيق كأنها قانون ساري. يمكن عرضها كمعلومة مستقبلية بصيغة «مقترح في مشروع القانون» فقط.",
+      "sources": [
+        "S13",
+        "S14",
+        "S15"
+      ]
+    },
+    "notes_ar": "هذا الملف هو نص الوثيقة وبنيتها وحقولها. لا يحتوي أي تنبيه أو إخلاء مسؤولية، بناءً على طلب صاحب التطبيق.",
+    "disclaimer_lines": false
+  },
+  "document": {
+    "title_ar": "قائمة منقولات زوجية",
+    "title_en": "Marriage Effects List",
+    "subtitle_ar": "قائمة العفش والأجهزة والمصوغات المُدخلة إلى مسكن الزوجية",
+    "subtitle_en": "Furniture, appliances and gold delivered to the marital home",
+    "header_fields": [
+      "issue_date",
+      "issue_date_hijri",
+      "issue_city",
+      "marriage_contract_no",
+      "marriage_contract_date",
+      "wedding_date"
+    ],
+    "layout_ar": [
+      "العنوان في منتصف السطر",
+      "بيانات الطرفين",
+      "الديباجة والإقرار",
+      "جدول المنقولات مرقّم بأعمدة",
+      "بند المصوغات مستقل",
+      "الإجمالي رقماً وحروفاً",
+      "التعهدات",
+      "التوقيعات والشهود",
+      "ملحق الصور والمستندات"
+    ],
+    "layout_en": [
+      "Centred title",
+      "Parties",
+      "Preamble and acknowledgment",
+      "Numbered schedule of items",
+      "Separate gold section",
+      "Total in figures and words",
+      "Undertakings",
+      "Signatures and witnesses",
+      "Annex of images and documents"
+    ],
+    "numbering": {
+      "clauses": "C01..Cnn",
+      "items": "1..n",
+      "annexes": "A1..An"
+    },
+    "page_rules_ar": [
+      "ترقيم الصفحات «صفحة X من Y»",
+      "عبارة «يُوقَّع على كل صفحة» في تذييل كل صفحة",
+      "لا تُترك فراغات غير مشطوبة",
+      "خانة توقيع وبصمة الزوج في تذييل كل صفحة"
+    ],
+    "page_rules_en": [
+      "Page numbering 'Page X of Y'",
+      "Footer note 'to be signed on every page'",
+      "No blank spaces left unstruck",
+      "Husband signature and fingerprint box in every page footer"
+    ]
+  },
+  "parties": {
+    "party_1_ar": "الطرف الأول (الزوج المستلم)",
+    "party_1_en": "Party One (Husband / Receiver)",
+    "party_2_ar": "الطرف الثاني (الزوجة المالكة)",
+    "party_2_en": "Party Two (Wife / Owner)",
+    "optional_deliverer_ar": "من سلَّم المنقولات (والد الزوجة أو من ينوب عنها)",
+    "optional_deliverer_en": "Delivering party (the wife's father or her representative)",
+    "optional_guarantor_ar": "الضامن",
+    "optional_guarantor_en": "Guarantor",
+    "witnesses_ar": "الشاهدان",
+    "witnesses_en": "The two witnesses"
+  },
+  "clauses": [
+    {
+      "id": "C01",
+      "order": 1,
+      "title_ar": "الديباجة: الزمان والمكان",
+      "title_en": "Preamble: date and place",
+      "text_ar": "إنه في يوم {{issue_date_day}} الموافق {{issue_date}} ميلادياً، الموافق {{issue_date_hijri}} هجرياً، بمدينة {{issue_city}}، حُرِّرت هذه القائمة للعمل بموجبها عند اللزوم، بين كل من الطرفين المذكورين بعد:",
+      "text_en": "On {{issue_date_day}}, corresponding to {{issue_date}} (Gregorian) and {{issue_date_hijri}} (Hijri), in the city of {{issue_city}}, this List was drawn up, to be acted upon whenever required, between the parties named below:",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S6",
+        "S12"
+      ],
+      "notes_ar": "أكثر النماذج تذكر التاريخ الميلادي وحده؛ بعضها يضيف الهجري (S12)."
+    },
+    {
+      "id": "C02",
+      "order": 2,
+      "title_ar": "بيانات الطرف الأول: الزوج المستلم",
+      "title_en": "Party One: the Husband (Receiver)",
+      "text_ar": "الطرف الأول (الزوج المستلم): السيد/ {{husband_full_name}}، الجنسية {{husband_nationality}}، بطاقة رقم قومي {{husband_national_id}}، سجل مدني {{husband_civil_registry}}، ومحل إقامته {{husband_address}}، هاتف {{husband_phone}}، وهو كامل الأهلية للاتفاق والتصرف.",
+      "text_en": "Party One (the Husband / Receiver): Mr. {{husband_full_name}}, nationality {{husband_nationality}}, National ID No. {{husband_national_id}}, civil registry {{husband_civil_registry}}, residing at {{husband_address}}, telephone {{husband_phone}}, being of full legal capacity to contract and to dispose.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S6",
+        "S9"
+      ],
+      "notes_ar": "عبارة «الكامل الأهلية للاتفاق والتصرف» واردة في أكثر النماذج (S1، S6) وهي التي تغلق دفاع «الجهالة»."
+    },
+    {
+      "id": "C03",
+      "order": 3,
+      "title_ar": "بيانات الطرف الثاني: الزوجة المالكة",
+      "title_en": "Party Two: the Wife (Owner)",
+      "text_ar": "الطرف الثاني (الزوجة المالكة للمنقولات): السيدة/ {{wife_full_name}}، الجنسية {{wife_nationality}}، بطاقة رقم قومي {{wife_national_id}}، ومحل إقامتها {{wife_address}}، هاتف {{wife_phone}}.",
+      "text_en": "Party Two (the Wife / Owner of the effects): Mrs. {{wife_full_name}}, nationality {{wife_nationality}}, National ID No. {{wife_national_id}}, residing at {{wife_address}}, telephone {{wife_phone}}.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S5",
+        "S9"
+      ]
+    },
+    {
+      "id": "C04",
+      "order": 4,
+      "title_ar": "من سلَّم المنقولات: والد الزوجة أو من ينوب عنها — بند اختياري",
+      "title_en": "Delivering party: the wife's father or her representative — optional",
+      "text_ar": "وقد سلّم المنقولات المذكورة في هذه القائمة السيد/ {{deliverer_full_name}}، بطاقة رقم قومي {{deliverer_national_id}}، بصفته {{deliverer_capacity}}، وذلك نيابةً عن الزوجة المذكورة أعلاه.",
+      "text_en": "The effects listed in this List were delivered by Mr. {{deliverer_full_name}}, National ID No. {{deliverer_national_id}}, acting as {{deliverer_capacity}}, on behalf of the above-named wife.",
+      "required": false,
+      "sources": [
+        "S5",
+        "S6"
+      ],
+      "notes_ar": "صيغة «مسلمة من قبل والد الزوجة» منشورة في S6، والصيغة المختصرة «من الآنسة أو السيد» في S5. تُستخدم فقط لو كان السلّام غير الزوجة."
+    },
+    {
+      "id": "C05",
+      "order": 5,
+      "title_ar": "ربط القائمة بعقد الزواج ومسكن الزوجية",
+      "title_en": "Link to the marriage contract and the marital home",
+      "text_ar": "وحيث تم عقد قران السيدة/ {{wife_full_name}} على السيد/ {{husband_full_name}} بتاريخ {{marriage_contract_date}}، بموجب قسيمة زواج رقم {{marriage_contract_no}}، وحُدِّد لزفافها يوم {{wedding_date}} بناحية {{wedding_place}}، فقد أُدخلت المنقولات المبينة في هذه القائمة إلى مسكن الزوجية الكائن في: شقة رقم {{home_apartment}}، الدور {{home_floor}}، عمارة رقم {{home_building}}، {{home_street}}، مدينة {{home_city}}، محافظة {{home_governorate}}.",
+      "text_en": "Whereas {{wife_full_name}} was married to {{husband_full_name}} on {{marriage_contract_date}} under marriage deed No. {{marriage_contract_no}}, with the wedding set for {{wedding_date}} in {{wedding_place}}, the effects listed in this List were brought into the marital home located at: apartment {{home_apartment}}, floor {{home_floor}}, building {{home_building}}, {{home_street}}, {{home_city}}, {{home_governorate}} Governorate.",
+      "required": true,
+      "sources": [
+        "S8",
+        "S1",
+        "S6"
+      ],
+      "notes_ar": "S8 يذكر عقد القران والقسيمة وتاريخ الزفاف؛ S1 وS6 يذكران تفصيل عنوان مسكن الزوجية (شقة/دور/عمارة/شارع/مدينة/محافظة). S7 يشترط أن يكون تاريخ القائمة بعد عقد القران."
+    },
+    {
+      "id": "C06",
+      "order": 6,
+      "title_ar": "الإقرار بالملكية والاستلام على سبيل الأمانة",
+      "title_en": "Acknowledgment of ownership and receipt as a deposit",
+      "text_ar": "أقر أنا الموقِّع أدناه {{husband_full_name}}، بكامل أهليتي المعتبرة شرعاً وقانوناً، بأنني تسلَّمت من زوجتي السيدة/ {{wife_full_name}} المنقولات المبينة تفصيلاً في الجدول المرفق بهذه القائمة، وذلك لتأسيس وتجهيز مسكن الزوجية، وأنها مملوكة لها ملكية خالصة، وقد أحضرتها من مالها الخاص، وليس لي عليها أي حق ملكية أو تصرف، وأنها في حيازتي وتحت مسؤوليتي على سبيل الأمانة، وأي تصرف أو تبديد من جانبي فيها يكون تبديداً لأشياء في حراستي وفي منزلي.",
+      "text_en": "I, the undersigned {{husband_full_name}}, being of full legal capacity under Sharia and law, acknowledge that I have received from my wife Mrs. {{wife_full_name}} the effects itemised in the schedule annexed to this List, for the establishment and furnishing of the marital home; that they are her sole property, brought by her from her own funds; that I hold no right of ownership or disposal over them; and that they are in my possession and under my responsibility as a deposit. Any disposal or misappropriation on my part shall constitute misappropriation of property in my custody and in my home.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S6",
+        "S7"
+      ],
+      "notes_ar": "هذا هو البند الجوهري. صياغته مجموعة من S1 وS6 حرفياً تقريباً مع إضافة «ملكية خالصة» من S2."
+    },
+    {
+      "id": "C07",
+      "order": 7,
+      "title_ar": "بيان المنقولات: الجدول التفصيلي",
+      "title_en": "Schedule of effects",
+      "text_ar": "وهذه المنقولات هي الآتي بيانها، مفصَّلةً صنفاً صنفاً، بذكر النوع والماركة والعدد والوصف المميِّز (اللون والمقاس والموديل) والقيمة وقت الشراء، على النحو الوارد في جدول هذه القائمة:",
+      "text_en": "The said effects are those set out below, itemised one by one, stating type, brand, quantity, distinguishing description (colour, dimensions, model) and value at the time of purchase, as recorded in the schedule to this List:",
+      "required": true,
+      "sources": [
+        "S2",
+        "S7",
+        "S8",
+        "S9"
+      ],
+      "notes_ar": "كل المصادر تُجمع على أن البند العام («غرفة نوم كاملة» بلا تفصيل) هو أكثر ما يُطعن فيه. الجدول نفسه في items_table."
+    },
+    {
+      "id": "C08",
+      "order": 8,
+      "title_ar": "المصوغات: بند مستقل بالعيار والوزن",
+      "title_en": "Gold: separate section by karat and weight",
+      "text_ar": "المصوغات: {{gold_description}}، عدد {{gold_count}} من القطع، عيار {{gold_karat}}، وزن {{gold_weight_grams}} جراماً، {{gold_extra}}. وتُذكر المصوغات بالعيار والوزن والوصف تفصيلاً، وتُقدَّر قيمتها بسعر السوق يوم التحرير إذا اتُّفق على إثبات قيمة لها، وتُحسب منفصلة عن إجمالي الأثاث والأجهزة.",
+      "text_en": "Gold: {{gold_description}}, {{gold_count}} piece(s), {{gold_karat}} karat, weighing {{gold_weight_grams}} grams, {{gold_extra}}. Gold is stated by karat, weight and description, its value estimated at the market price on the date of this List where the parties agree to state a value, and it is calculated separately from the total of furniture and appliances.",
+      "required": false,
+      "sources": [
+        "S2",
+        "S3",
+        "S4",
+        "S8"
+      ],
+      "notes_ar": "بند الذهب منفصل في النموذج المطبوع (S4) وفي S2 وS8. S10 يرى عدم إدراج الذهب أصلاً؛ الأكثر شيوعاً إدراجه بالوزن والعيار."
+    },
+    {
+      "id": "C09",
+      "order": 9,
+      "title_ar": "الإجمالي رقماً وحروفاً",
+      "title_en": "Total in figures and in words",
+      "text_ar": "وتبلغ القيمة الإجمالية للمنقولات المبينة بهذه القائمة مبلغ {{total_amount_numeric}} جنيه مصري (فقط {{total_amount_words_ar}} جنيهاً مصرياً لا غير)، وهي قيمة الأصناف وقت شرائها، بخلاف المصوغات الذهبية المبيَّنة ببندها المستقل.",
+      "text_en": "The total value of the effects listed in this List is EGP {{total_amount_numeric}} ({{total_amount_words_en}} Egyptian pounds only), being the value of the items at the time of purchase, exclusive of the gold stated in its separate section.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S9",
+        "S5"
+      ],
+      "notes_ar": "S1 يستثني سعر الذهب من الإجمالي صراحةً («بخلاف سعر الذهب»)."
+    },
+    {
+      "id": "C10",
+      "order": 10,
+      "title_ar": "التعهد بالمحافظة والرد عند أول طلب",
+      "title_en": "Undertaking to keep and to return on first demand",
+      "text_ar": "وأتعهد بالمحافظة على هذه المنقولات وصيانتها واستعمالها بالاشتراك مع زوجتي فيما تخصَّص له، ولا يجوز لي التصرف فيها بأي شكل من أشكال التصرف، سواء بالبيع أو الرهن أو الحجز أو التنازل للغير، وألتزم بردِّها إليها عيناً بحالتها التي تسلَّمتها بها عند أول طلب منها، أو برد قيمة ما تلف منها أو تعذَّر ردُّه، دون توقف على شرط.",
+      "text_en": "I undertake to keep these effects in good condition, to maintain them and to use them jointly with my wife for their intended purpose. I may not dispose of them in any manner, whether by sale, pledge, attachment or transfer to a third party, and I undertake to return them to her in kind, in the condition in which I received them, upon her first demand, or to pay the value of any item that is damaged or cannot be returned, without any condition precedent.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S2",
+        "S7",
+        "S8",
+        "S9"
+      ],
+      "notes_ar": "«دون توقف على شرط» من S1؛ «بالبيع أو الرهن أو الحجز أو التنازل للغير» من S8؛ «الصيانة والاستعمال بالاشتراك» من S8؛ «عيناً أو القيمة» من S7 وS9."
+    },
+    {
+      "id": "C11",
+      "order": 11,
+      "title_ar": "الجزاء عند الامتناع: المادة 341 عقوبات",
+      "title_en": "Consequence of refusal: Article 341 of the Penal Code",
+      "text_ar": "وفي حال امتناعي عن ردِّ المنقولات أو تصرُّفي فيها بما يخالف ما تقدَّم، أكون خائناً ومبدِّداً للأمانة، ومرتكباً للجريمة المنصوص عليها بالمادة 341 من قانون العقوبات، وأتحمَّل المسؤولية المدنية والجنائية المترتبة على ذلك.",
+      "text_en": "Should I refuse to return the effects or dispose of them contrary to the foregoing, I shall be in breach of the deposit and shall have committed the offence set out in Article 341 of the Penal Code, bearing the civil and criminal liability arising therefrom.",
+      "required": true,
+      "sources": [
+        "S6",
+        "S4",
+        "S1",
+        "S8"
+      ],
+      "notes_ar": "الصيغة المتداولة حرفياً في S6 وS4 («أكون خائناً للأمانة ومرتكباً للجريمة المنصوص عليها بالمادة 341 عقوبات»)."
+    },
+    {
+      "id": "C12",
+      "order": 12,
+      "title_ar": "الإقرار بالمعاينة والمعرفة الكاملة",
+      "title_en": "Acknowledgment of inspection and full knowledge",
+      "text_ar": "وأقر أنني تسلَّمت هذه المنقولات بعد معاينتها على الطبيعة ومعرفتي الكاملة بها، وأن ما ورد بجدولها مطابق للواقع، وأنني قرأت هذه القائمة قبل التوقيع عليها.",
+      "text_en": "I acknowledge that I received these effects after inspecting them physically and with full knowledge of them, that the schedule matches reality, and that I read this List before signing it.",
+      "required": true,
+      "sources": [
+        "S1",
+        "S3",
+        "S6"
+      ],
+      "notes_ar": "«بعد اطلاعي عليها على الطبيعة ومعرفتي بها بالكامل» من S1 وS3."
+    },
+    {
+      "id": "C13",
+      "order": 13,
+      "title_ar": "عدد النسخ ومكان حفظ الأصل",
+      "title_en": "Number of copies and custody of the original",
+      "text_ar": "حُرِّرت هذه القائمة من نسخة أصلية واحدة بيد الزوجة المالكة، وصورة بيد الزوج، ويُحتفظ بنسخة إلكترونية مطابقة في التطبيق، وتُعتبر الصورة المطبوعة منها صورةً من الأصل.",
+      "text_en": "This List is drawn up in one original, held by the owning wife, and one copy held by the husband; an identical electronic copy is kept in the application, and any printout thereof is a copy of the original.",
+      "required": true,
+      "sources": [
+        "S2",
+        "S9"
+      ],
+      "notes_ar": "S2: أصل بيد الزوجة وصورة بيد الزوج. S9: نسختان أصليتان. اخترنا الأكثر شيوعاً (S2) مع إضافة نسخة التطبيق."
+    },
+    {
+      "id": "C14",
+      "order": 14,
+      "title_ar": "التوقيعات والشهود",
+      "title_en": "Signatures and witnesses",
+      "text_ar": "المقر بما فيه: {{husband_full_name}} — التوقيع: ................ — البصمة: ................ | الزوجة المالكة: {{wife_full_name}} — التوقيع: ................ | الشاهد الأول: {{witness_1_name}}، بطاقة رقم قومي {{witness_1_national_id}}، التوقيع: ................ | الشاهد الثاني: {{witness_2_name}}، بطاقة رقم قومي {{witness_2_national_id}}، التوقيع: ................",
+      "text_en": "Acknowledged by: {{husband_full_name}} — signature: ................ — fingerprint: ................ | Owner wife: {{wife_full_name}} — signature: ................ | First witness: {{witness_1_name}}, National ID No. {{witness_1_national_id}}, signature: ................ | Second witness: {{witness_2_name}}, National ID No. {{witness_2_national_id}}, signature: ................",
+      "required": true,
+      "sources": [
+        "S1",
+        "S6",
+        "S3",
+        "S5"
+      ],
+      "notes_ar": "S1 يضع خانة بصمة إصبع بجانب التوقيع؛ S3 يطلب التوقيع والبصمة على كل صفحة."
+    },
+    {
+      "id": "C15",
+      "order": 15,
+      "title_ar": "التوقيع على كل صفحة ومنع الفراغات",
+      "title_en": "Signature on every page and no blank spaces",
+      "text_ar": "ويُوقَّع على هذه القائمة وعلى كل صفحة من صفحاتها وجدولها من الزوج والشاهدين، مع إثبات أسماء الشاهدين وأرقام بطاقاتهما، ولا تُترك فراغات غير مشطوبة بعلامة تُمنع الإضافة فيها.",
+      "text_en": "This List and every page of it and of its schedule shall be signed by the husband and the two witnesses, with their names and National ID numbers stated; no blank space shall be left unstruck, each being crossed out so that nothing can be added.",
+      "required": true,
+      "sources": [
+        "S3",
+        "S12",
+        "S2"
+      ],
+      "notes_ar": "S3 يطلب التوقيع على كل الصفحات وملء الفراغات؛ S12 يطلب التوقيع على كل الأوراق."
+    }
+  ],
+  "optional_clauses": [
+    {
+      "id": "O01",
+      "title_ar": "الضامن",
+      "title_en": "Guarantor",
+      "text_ar": "وضمن لي السيد/ {{guarantor_name}}، بطاقة رقم قومي {{guarantor_national_id}}، الوفاء بما ورد بهذه القائمة من التزامات.",
+      "text_en": "Mr. {{guarantor_name}}, National ID No. {{guarantor_national_id}}, has guaranteed the performance of the obligations set out in this List.",
+      "sources": [
+        "S5",
+        "S6"
+      ],
+      "when_ar": "يُستخدم فقط إذا طلب الطرفان ضامناً؛ غير موجود في أكثر النماذج الحديثة."
+    },
+    {
+      "id": "O02",
+      "title_ar": "قائمة تكميلية للإضافات بعد الزواج",
+      "title_en": "Supplementary list for later additions",
+      "text_ar": "تُحرَّر قائمة تكميلية بنفس الصيغة عند إضافة منقولات جديدة أو استبدال قطع، وتشير إلى هذه القائمة وتاريخها، وتُوقَّع بنفس التوقيعات.",
+      "text_en": "A supplementary list in the same form shall be drawn up when new effects are added or items replaced, referring to this List and its date, and signed in the same manner.",
+      "sources": [
+        "S2",
+        "S7",
+        "S8"
+      ],
+      "when_ar": "وثيقة منفصلة داخل التطبيق، لا بند في القائمة الأصلية."
+    },
+    {
+      "id": "O03",
+      "title_ar": "بند الخلع — صيغة منشورة واحدة، غير مُدرجة في النص الأساسي",
+      "title_en": "Khul' clause — one published variant, not in the main body",
+      "text_ar": "لا يحق للزوجة طلب رد منقولات الزوجية المسطرة بالقائمة في حالة طلبها الطلاق خلعاً، ويجوز لها في كل الحالات طلب رد المنقولات إذا طلَّقها الزوج.",
+      "text_en": "The wife may not demand the return of the effects listed here where she seeks a khul' divorce; she may in all cases demand their return where the husband divorces her.",
+      "sources": [
+        "S6"
+      ],
+      "when_ar": "ورد في صيغة واحدة من أربع صيغ منشورة في S6 (صيغة «معلقة على شرط»). لم نُدرجه في النص الأساسي لأنه يمس حقاً أصيلاً ويتعارض مع الأصل أن المنقولات ملك خالص للزوجة، ومع اتجاه مشروع المادة 47 إلى حق الاسترداد حتى مع قيام الزوجية. يُعرض في التطبيق كخيار صريح للطرفين فقط، وبتنبيه واضح.",
+      "default": false
+    }
+  ],
+  "optional_blocks": [
+    {
+      "id": "B01",
+      "title_ar": "توثيق القائمة بمكتب التوثيق",
+      "title_en": "Notarisation at the documentation office",
+      "text_ar": "يجوز توثيق القائمة بمكتب التوثيق التابع لمحل إقامة الزوج أو الزوجة، بتقديم الأصل (لا الصورة)، وسداد الرسوم المقررة، وتُسجَّل المعاملة بالدفتر الرسمي وتُصوَّر بالميكروفيلم.",
+      "text_en": "The List may be notarised at the documentation office (maktab al-tawthiq) for the husband's or wife's place of residence by presenting the original, paying the prescribed fees, with the transaction recorded in the official register and microfilmed.",
+      "sources": [
+        "S10"
+      ],
+      "placement_ar": "ملاحظة في صفحة الإعدادات أو أسفل نسخة PDF، لا بند توقيع."
+    }
+  ],
+  "items_table": {
+    "printed_columns": [
+      {
+        "key": "seq",
+        "label_ar": "م",
+        "label_en": "No.",
+        "width": "6%"
+      },
+      {
+        "key": "item_line",
+        "label_ar": "الصنف والبيان",
+        "label_en": "Item and description",
+        "width": "58%"
+      },
+      {
+        "key": "qty",
+        "label_ar": "العدد",
+        "label_en": "Qty",
+        "width": "8%"
+      },
+      {
+        "key": "unit_price",
+        "label_ar": "الثمن",
+        "label_en": "Price",
+        "width": "14%"
+      },
+      {
+        "key": "total_price",
+        "label_ar": "الإجمالي",
+        "label_en": "Total",
+        "width": "14%"
+      }
+    ],
+    "printed_columns_note_ar": "النموذج المطبوع المتداول يستخدم ثلاثة أو أربعة أعمدة (العدد/الصنف/الثمن) أو (البند/النوع/الوصف/الكمية/القيمة). جمعنا الوصف داخل خانة واحدة في النسخة المطبوعة، وكل الحقول التفصيلية تُجمع في التطبيق وتُطبع مختصرة.",
+    "data_fields": [
+      {
+        "key": "seq",
+        "type": "auto_int"
+      },
+      {
+        "key": "category",
+        "type": "enum",
+        "enum": [
+          "furniture",
+          "appliances",
+          "furnishings",
+          "kitchenware",
+          "gold",
+          "other"
+        ]
+      },
+      {
+        "key": "name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "description",
+        "type": "long_text",
+        "required": true,
+        "hint_ar": "النوع + الخشب/الماركة + اللون + المقاس + الموديل. مثال: دولاب 4 ضلفة مرايا، خشب زان، بني فاتح، 2.80×3 م."
+      },
+      {
+        "key": "brand",
+        "type": "text"
+      },
+      {
+        "key": "model",
+        "type": "text"
+      },
+      {
+        "key": "color",
+        "type": "text"
+      },
+      {
+        "key": "dimensions",
+        "type": "text"
+      },
+      {
+        "key": "qty",
+        "type": "int",
+        "min": 1,
+        "required": true
+      },
+      {
+        "key": "unit",
+        "type": "enum",
+        "enum": [
+          "piece",
+          "set",
+          "gram",
+          "pair"
+        ]
+      },
+      {
+        "key": "unit_price",
+        "type": "money_egp"
+      },
+      {
+        "key": "total_price",
+        "type": "money_egp",
+        "computed": "qty * unit_price"
+      },
+      {
+        "key": "condition_note",
+        "type": "text"
+      },
+      {
+        "key": "invoice_no",
+        "type": "text"
+      },
+      {
+        "key": "invoice_file",
+        "type": "file",
+        "requirement": "app_extension",
+        "note_ar": "الاحتفاظ بالفواتير كقرينة إثبات منصوص عليه في S3 وS8 وS9 وS12؛ إرفاقها داخل التطبيق إضافة تطبيقية."
+      },
+      {
+        "key": "warranty_years",
+        "type": "int",
+        "requirement": "app_extension",
+        "note_ar": "لا يوجد في أي نموذج منشور بند ضمان؛ هذا حقل تطبيقي لخدمة المستخدم، لا يُطبع كبند قانوني."
+      },
+      {
+        "key": "warranty_provider",
+        "type": "text",
+        "requirement": "app_extension"
+      },
+      {
+        "key": "warranty_place",
+        "type": "text",
+        "requirement": "app_extension"
+      },
+      {
+        "key": "photos",
+        "type": "files",
+        "requirement": "app_extension",
+        "note_ar": "S8 يذكر الصور كقرينة على وجود المنقولات."
+      }
+    ],
+    "gold_subfields": [
+      {
+        "key": "gold_description",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "gold_count",
+        "type": "int"
+      },
+      {
+        "key": "gold_karat",
+        "type": "enum",
+        "enum": [
+          "18",
+          "21",
+          "24",
+          "other"
+        ]
+      },
+      {
+        "key": "gold_weight_grams",
+        "type": "decimal"
+      },
+      {
+        "key": "gold_value_egp",
+        "type": "money_egp",
+        "optional": true
+      }
+    ],
+    "categories_ar": {
+      "furniture": "الأثاث",
+      "appliances": "الأجهزة الكهربائية",
+      "furnishings": "المفروشات والتنجيد",
+      "kitchenware": "أدوات المطبخ والمنزل",
+      "gold": "المصوغات",
+      "other": "أخرى"
+    },
+    "categories_en": {
+      "furniture": "Furniture",
+      "appliances": "Electrical appliances",
+      "furnishings": "Furnishings and upholstery",
+      "kitchenware": "Kitchen and household utensils",
+      "gold": "Gold",
+      "other": "Other"
+    },
+    "seed_examples_ar": [
+      "حجرة نوم",
+      "غرفة أطفال",
+      "أنتريه",
+      "سفرة",
+      "مطبخ",
+      "أجهزة كهربائية",
+      "تنجيد ومفروشات",
+      "أدوات منزلية"
+    ],
+    "seed_examples_source": "S4",
+    "rules_ar": [
+      "كل قطعة في سطر مستقل، ممنوع البند الجامع.",
+      "الوصف المميِّز إلزامي: بدونه تُضعف القائمة.",
+      "لا تُدرج نقود.",
+      "الذهب في بند مستقل بالعيار والوزن.",
+      "السعر الحقيقي وقت الشراء، والمبالغة تُطعن فيها."
+    ],
+    "rules_sources": [
+      "S2",
+      "S7",
+      "S8",
+      "S9"
+    ]
+  },
+  "totals": {
+    "fields": [
+      "total_amount_numeric",
+      "total_amount_words_ar",
+      "total_amount_words_en",
+      "gold_total_numeric",
+      "grand_total_numeric"
+    ],
+    "rules_ar": [
+      "الإجمالي يُكتب رقماً وحروفاً في نفس السطر.",
+      "إجمالي المصوغات يُحسب منفصلاً ويُذكر بجانبه، ولا يُجمع مع الأثاث إلا في «الإجمالي العام» إن اختار الطرفان.",
+      "أي تعديل في سعر بند يعيد حساب الإجمالي والحروف تلقائياً."
+    ],
+    "validation": {
+      "sum_must_equal": "sum(items.total_price)",
+      "words_must_match": true
+    },
+    "sources": [
+      "S1",
+      "S2",
+      "S9"
+    ]
+  },
+  "signatures": [
+    {
+      "block": "husband",
+      "fields": [
+        "husband_full_name",
+        "husband_national_id",
+        "husband_signature",
+        "husband_fingerprint"
+      ]
+    },
+    {
+      "block": "wife",
+      "fields": [
+        "wife_full_name",
+        "wife_national_id",
+        "wife_signature"
+      ]
+    },
+    {
+      "block": "witness_1",
+      "fields": [
+        "witness_1_name",
+        "witness_1_national_id",
+        "witness_1_address",
+        "witness_1_phone",
+        "witness_1_signature"
+      ]
+    },
+    {
+      "block": "witness_2",
+      "fields": [
+        "witness_2_name",
+        "witness_2_national_id",
+        "witness_2_address",
+        "witness_2_phone",
+        "witness_2_signature"
+      ]
+    },
+    {
+      "block": "guarantor",
+      "optional": true,
+      "fields": [
+        "guarantor_name",
+        "guarantor_national_id",
+        "guarantor_signature"
+      ]
+    }
+  ],
+  "annexes": [
+    {
+      "id": "A1",
+      "title_ar": "صورة بطاقة الزوج (وجه وظهر)",
+      "title_en": "Husband's National ID (front and back)",
+      "required": true
+    },
+    {
+      "id": "A2",
+      "title_ar": "صورة بطاقة الزوجة (وجه وظهر)",
+      "title_en": "Wife's National ID (front and back)",
+      "required": true
+    },
+    {
+      "id": "A3",
+      "title_ar": "صورة قسيمة الزواج",
+      "title_en": "Copy of the marriage deed",
+      "required": false
+    },
+    {
+      "id": "A4",
+      "title_ar": "فواتير الشراء",
+      "title_en": "Purchase invoices",
+      "required": false
+    },
+    {
+      "id": "A5",
+      "title_ar": "صور المنقولات",
+      "title_en": "Photographs of the effects",
+      "required": false
+    },
+    {
+      "id": "A6",
+      "title_ar": "فواتير أو شهادات المصوغات",
+      "title_en": "Gold invoices or certificates",
+      "required": false
+    }
+  ],
+  "app_fields": [
+    {
+      "key": "issue_date",
+      "label_ar": "تاريخ تحرير القائمة (ميلادي)",
+      "label_en": "Date of the List (Gregorian)",
+      "type": "date",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "issue_date_hijri",
+      "label_ar": "التاريخ الهجري",
+      "label_en": "Hijri date",
+      "type": "date",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "issue_city",
+      "label_ar": "مدينة التحرير",
+      "label_en": "City of execution",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_full_name",
+      "label_ar": "اسم الزوج رباعياً",
+      "label_en": "Husband's full four-part name",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_national_id",
+      "label_ar": "رقم بطاقة الزوج",
+      "label_en": "Husband's National ID",
+      "type": "text",
+      "required": true,
+      "validation": "^[0-9]{14}$",
+      "source": "legal"
+    },
+    {
+      "key": "husband_nationality",
+      "label_ar": "جنسية الزوج",
+      "label_en": "Husband's nationality",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_civil_registry",
+      "label_ar": "السجل المدني",
+      "label_en": "Civil registry",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "husband_address",
+      "label_ar": "عنوان الزوج",
+      "label_en": "Husband's address",
+      "type": "long_text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_phone",
+      "label_ar": "تليفون الزوج",
+      "label_en": "Husband's phone",
+      "type": "phone",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_id_front",
+      "label_ar": "صورة بطاقة الزوج — وجه",
+      "label_en": "Husband ID — front",
+      "type": "image",
+      "required": true,
+      "source": "app_extension"
+    },
+    {
+      "key": "husband_id_back",
+      "label_ar": "صورة بطاقة الزوج — ظهر",
+      "label_en": "Husband ID — back",
+      "type": "image",
+      "required": true,
+      "source": "app_extension"
+    },
+    {
+      "key": "husband_signature",
+      "label_ar": "توقيع الزوج",
+      "label_en": "Husband's signature",
+      "type": "signature",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "husband_fingerprint",
+      "label_ar": "بصمة الزوج",
+      "label_en": "Husband's fingerprint",
+      "type": "signature",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "wife_full_name",
+      "label_ar": "اسم الزوجة رباعياً",
+      "label_en": "Wife's full four-part name",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "wife_national_id",
+      "label_ar": "رقم بطاقة الزوجة",
+      "label_en": "Wife's National ID",
+      "type": "text",
+      "required": true,
+      "validation": "^[0-9]{14}$",
+      "source": "legal"
+    },
+    {
+      "key": "wife_nationality",
+      "label_ar": "جنسية الزوجة",
+      "label_en": "Wife's nationality",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "wife_address",
+      "label_ar": "عنوان الزوجة",
+      "label_en": "Wife's address",
+      "type": "long_text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "wife_phone",
+      "label_ar": "تليفون الزوجة",
+      "label_en": "Wife's phone",
+      "type": "phone",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "wife_id_front",
+      "label_ar": "صورة بطاقة الزوجة — وجه",
+      "label_en": "Wife ID — front",
+      "type": "image",
+      "required": true,
+      "source": "app_extension"
+    },
+    {
+      "key": "wife_id_back",
+      "label_ar": "صورة بطاقة الزوجة — ظهر",
+      "label_en": "Wife ID — back",
+      "type": "image",
+      "required": true,
+      "source": "app_extension"
+    },
+    {
+      "key": "wife_signature",
+      "label_ar": "توقيع الزوجة",
+      "label_en": "Wife's signature",
+      "type": "signature",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "marriage_contract_date",
+      "label_ar": "تاريخ عقد القران",
+      "label_en": "Marriage contract date",
+      "type": "date",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "marriage_contract_no",
+      "label_ar": "رقم قسيمة الزواج",
+      "label_en": "Marriage deed number",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "wedding_date",
+      "label_ar": "تاريخ الزفاف",
+      "label_en": "Wedding date",
+      "type": "date",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "wedding_place",
+      "label_ar": "مكان الزفاف / الناحية",
+      "label_en": "Wedding place",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "home_apartment",
+      "label_ar": "رقم الشقة",
+      "label_en": "Apartment no.",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "home_floor",
+      "label_ar": "الدور",
+      "label_en": "Floor",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "home_building",
+      "label_ar": "رقم العمارة",
+      "label_en": "Building no.",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "home_street",
+      "label_ar": "الشارع (اسم الشارع فقط بدون كلمة شارع)",
+      "label_en": "Street",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "home_city",
+      "label_ar": "المدينة",
+      "label_en": "City",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "home_governorate",
+      "label_ar": "المحافظة",
+      "label_en": "Governorate",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "deliverer_full_name",
+      "label_ar": "اسم من سلَّم المنقولات",
+      "label_en": "Delivering party's name",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "deliverer_national_id",
+      "label_ar": "رقم بطاقة من سلَّم",
+      "label_en": "Delivering party's National ID",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "deliverer_capacity",
+      "label_ar": "صفة من سلَّم (والد الزوجة / وكيل)",
+      "label_en": "Capacity of delivering party",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "witness_1_name",
+      "label_ar": "اسم الشاهد الأول",
+      "label_en": "First witness name",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "witness_1_national_id",
+      "label_ar": "رقم بطاقة الشاهد الأول",
+      "label_en": "First witness National ID",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "witness_2_name",
+      "label_ar": "اسم الشاهد الثاني",
+      "label_en": "Second witness name",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "witness_2_national_id",
+      "label_ar": "رقم بطاقة الشاهد الثاني",
+      "label_en": "Second witness National ID",
+      "type": "text",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "guarantor_name",
+      "label_ar": "اسم الضامن",
+      "label_en": "Guarantor name",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "guarantor_national_id",
+      "label_ar": "رقم بطاقة الضامن",
+      "label_en": "Guarantor National ID",
+      "type": "text",
+      "required": false,
+      "source": "legal"
+    },
+    {
+      "key": "total_amount_numeric",
+      "label_ar": "الإجمالي رقماً",
+      "label_en": "Total in figures",
+      "type": "money_egp",
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "total_amount_words_ar",
+      "label_ar": "الإجمالي حروفاً (عربي)",
+      "label_en": "Total in words (Arabic)",
+      "type": "text",
+      "computed": true,
+      "required": true,
+      "source": "legal"
+    },
+    {
+      "key": "total_amount_words_en",
+      "label_ar": "الإجمالي حروفاً (إنجليزي)",
+      "label_en": "Total in words (English)",
+      "type": "text",
+      "computed": true,
+      "required": true,
+      "source": "legal"
+    }
+  ],
+  "rendering_notes": {
+    "pdf": {
+      "page": "A4",
+      "margins_mm": 18,
+      "footer": "صفحة {{page}} من {{pages}} — يُوقَّع على كل صفحة",
+      "footer_en": "Page {{page}} of {{pages}} — sign on every page"
+    },
+    "fonts": {
+      "ar": "خط عربي واضح قابل للتضمين (مثال: Cairo / Noto Naskh Arabic)",
+      "en": "serif for the document body"
+    },
+    "placeholder_rule_ar": "أي {{...}} لم يُملأ يُطبع كسطر منقّط، ولا يُطبع اسم الحقل.",
+    "signature_blocks_per_page": true,
+    "id_thumbnails_ar": "صور البطاقات تُطبع مصغّرة في صفحة الملحق وفي ترويسة البيانات، لا داخل متن البنود."
+  },
+  "variations_and_decisions": [
+    {
+      "id": "V1",
+      "topic_ar": "هل تُكتب تاريخ على القائمة؟",
+      "positions_ar": [
+        "الأكثرية: نعم، تاريخ التحرير مكتوب (S1، S2، S6، S8، S12).",
+        "رأي مخالف: تُترك بلا تاريخ حتى لا تبدأ مدة التقادم في جريمة الأمانة (S10)."
+      ],
+      "decision_ar": "نكتب التاريخ.",
+      "reason_ar": "التاريخ مطلوب في كل النماذج المنشورة تقريباً، ولازم لترتيب القائمة بعد عقد القران (S7) وللتطبيق في حساب التقادم. الرأي المخالف يُعرض كملاحظة في الإعدادات فقط."
+    },
+    {
+      "id": "V2",
+      "topic_ar": "هل يُدرج الذهب؟",
+      "positions_ar": [
+        "الأكثرية: نعم، في بند مستقل بالعيار والوزن (S2، S3، S4، S8).",
+        "رأي مخالف: لا، لأن محل القائمة منقولات لا مصوغات (S10)."
+      ],
+      "decision_ar": "يُدرج في بند مستقل، بالعيار والوزن والوصف، والقيمة اختيارية ومنفصلة عن الإجمالي.",
+      "reason_ar": "الأكثرية تُدرجه، والفصل يحفظ الحجية في الحالتين."
+    },
+    {
+      "id": "V3",
+      "topic_ar": "الشهود شرط صحة أم لا؟",
+      "positions_ar": [
+        "ليست شرطاً للصحة لكنها تقوّي الإثبات (S7، S8).",
+        "شاهدان من أهل الزوج حتى الدرجة الرابعة يوقّعان كل صفحة (S3).",
+        "شاهدان مع أرقام بطاقاتهما (S1، S6)."
+      ],
+      "decision_ar": "شاهدان إلزاميان في التطبيق، بأرقام بطاقاتهما وتوقيعهما على كل صفحة.",
+      "reason_ar": "الشهود قرينة على صحة التوقيع والتسليم، وهي أكثر ما يُنازع فيه."
+    },
+    {
+      "id": "V4",
+      "topic_ar": "عدد النسخ",
+      "positions_ar": [
+        "أصل بيد الزوجة وصورة بيد الزوج (S2).",
+        "نسختان أصليتان (S9)."
+      ],
+      "decision_ar": "أصل بيد الزوجة + صورة بيد الزوج + نسخة إلكترونية في التطبيق.",
+      "reason_ar": "الأصل حق الزوجة في الأكثرية، والنسخة الإلكترونية تحفظ نسخة ثالثة."
+    },
+    {
+      "id": "V5",
+      "topic_ar": "بند الخلع",
+      "positions_ar": [
+        "صيغة منشورة واحدة تنص على عدم حق الزوجة في طلب الرد عند الخلع (S6)."
+      ],
+      "decision_ar": "غير مُدرج في النص الأساسي؛ متاح كخيار صريح فقط.",
+      "reason_ar": "يتعارض مع الأصل أن المنقولات ملك خالص للزوجة، ومع اتجاه المادة 47 في مشروع القانون إلى حق الاسترداد حتى مع قيام الزوجية (S13)."
+    },
+    {
+      "id": "V6",
+      "topic_ar": "النقود",
+      "positions_ar": [
+        "لا تُكتب في قائمة المنقولات (S2)."
+      ],
+      "decision_ar": "لا حقل نقود في التطبيق.",
+      "reason_ar": "النقود ليست منقولاً يُثبت بهذه القائمة."
+    },
+    {
+      "id": "V7",
+      "topic_ar": "التوثيق",
+      "positions_ar": [
+        "التوثيق بمكتب التوثيق متاح بإجراءات محددة (S10)."
+      ],
+      "decision_ar": "يُعرض كخطوة اختيارية بعد الطباعة، لا كبند في الوثيقة.",
+      "reason_ar": "القائمة صحيحة بالتوقيع، والتوثيق يضيف حجية ولا يغيّر الصياغة."
+    },
+    {
+      "id": "V8",
+      "topic_ar": "اللغة الإنجليزية",
+      "positions_ar": [
+        "لا يوجد نموذج إنجليزي منشور متداول يعتمد عليه."
+      ],
+      "decision_ar": "النص الإنجليزي ترجمة أمينة للنص العربي النهائي، وليست له قيمة مستقلة.",
+      "reason_ar": "لم نجد نموذجاً إنجليزياً منشوراً؛ الترجمة تخدم المستخدم غير العربي فقط."
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "نموذج قائمة منقولات زوجية قانونية جاهزة للطباعة",
+      "publisher": "مكتب المستشار أحمد سيد حسن — المحامي بالنقض والدستورية والإدارية العليا",
+      "type": "law_firm_model",
+      "date_shown": "غير مذكور في الصفحة",
+      "url": "https://lawyeregypt.net/نموذج-قائمة-منقولات-زوجية-قانونية/",
+      "url_fetch": "https://lawyeregypt.net/%d9%86%d9%85%d9%88%d8%b0%d8%ac-%d9%82%d8%a7%d8%a6%d9%85%d8%a9-%d9%85%d9%86%d9%82%d9%88%d9%84%d8%a7%d8%aa-%d8%b2%d9%88%d8%ac%d9%8a%d8%a9-%d9%82%d8%a7%d9%86%d9%88%d9%86%d9%8a%d8%a9/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "نص الإقرار الكامل",
+        "الكامل الأهلية للاتفاق والتصرف",
+        "المعاينة على الطبيعة",
+        "عدم التصرف والتبديد",
+        "رد القيمة أو قيمة التالف",
+        "خانة البصمة",
+        "الشاهدان بأرقام البطاقات",
+        "استثناء سعر الذهب من الإجمالي"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "نموذج قائمة منقولات زوجية جاهزة PDF و Word — صيغة قانونية",
+      "publisher": "Confileo",
+      "type": "legal_documents_service",
+      "date_shown": "آخر تحديث 22 سبتمبر 2026",
+      "url": "https://confileo.com/ar/oqood/qaimat-manqulat/",
+      "url_fetch": "https://confileo.com/ar/oqood/qaimat-manqulat/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "النموذج الكامل بالبنود المرقّمة",
+        "ترتيب الأقسام: أثاث/أجهزة/مفروشات/مصوغات",
+        "الإجمالي رقماً وحروفاً",
+        "أصل بيد الزوجة وصورة بيد الزوج",
+        "قائمة تكميلية",
+        "أخطاء تُضعف القائمة",
+        "لا تُدرج النقود"
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "صيغة قائمة منقولات زوجية: نموذج مجاني شامل وقابل للتعديل",
+      "publisher": "اعرف قانون — مكتب المستشار محمد السنوسي",
+      "type": "law_office_article",
+      "date_shown": "29 يناير 2026",
+      "url": "https://e3rfqanon.com/صيغة-قائمة-منقولات-زوجية/",
+      "url_fetch": "https://e3rfqanon.com/%D8%B5%D9%8A%D8%BA%D8%A9-%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D9%85%D9%86%D9%82%D9%88%D9%84%D8%A7%D8%AA-%D8%B2%D9%88%D8%AC%D9%8A%D8%A9/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "شروط التوقيع",
+        "التوقيع والبصمة على كل صفحة",
+        "شاهدان من أهل الزوج حتى الدرجة الرابعة",
+        "منع الفراغات",
+        "الاحتفاظ بالفواتير",
+        "صيغة الإقرار بالاستلام والتعهد بالرد"
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "قائمة منقولات زوجية — نموذج فارغ منشور (PDF)",
+      "publisher": "اعرف قانون",
+      "type": "published_blank_form",
+      "date_shown": "2024",
+      "url": "https://e3rfqanon.com/wp-content/uploads/2024/07/قائمة-منقولات-زوجية.pdf",
+      "url_fetch": "https://e3rfqanon.com/wp-content/uploads/2024/07/%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D9%85%D9%86%D9%82%D9%88%D9%84%D8%A7%D8%AA-%D8%B2%D9%88%D8%AC%D9%8A%D8%A9.pdf",
+      "read_on": "2026-12-14",
+      "supports": [
+        "ترتيب جدول الأصناف كما يُطبع فعلاً: حجرة نوم، غرفة أطفال، أنتريه، أجهزة كهربائية، الذهب، التنجيد، مطبخ",
+        "صيغة إقرار الاستلام الختامية",
+        "الإشارة إلى المادة 341 عقوبات"
+      ]
+    },
+    {
+      "id": "S5",
+      "title": "صيغة و نموذج قائمة منقولات زوجية",
+      "publisher": "محاماة نت — mohamah.net",
+      "type": "legal_network_form",
+      "date_shown": "6 أغسطس 2016",
+      "url": "https://www.mohamah.net/law/صيغة-و-نموذج-قائمة-منقولات-زوجية/",
+      "url_fetch": "https://www.mohamah.net/law/%d8%b5%d9%8a%d8%ba%d8%a9-%d9%88-%d9%86%d9%85%d9%88%d8%b0%d8%ac-%d9%82%d8%a7%d8%a6%d9%85%d8%a9-%d9%85%d9%86%d9%82%d9%88%d9%84%d8%a7%d8%aa-%d8%b2%d9%88%d8%ac%d9%8a%d8%a9/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "الصيغة المختصرة: ملك الآنسة/الزوجة وجدول عدد/بيان/ثمن",
+        "الالتزام بالرد عيناً أو دفع الثمن",
+        "الشاهد الأول والثاني",
+        "الضامن"
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "صيغة كتابة القايمة ونموذج قائمة منقولات زوجية doc وpdf",
+      "publisher": "شبابيك",
+      "type": "news_model",
+      "date_shown": "1 أبريل 2021",
+      "url": "https://shbabbek.com/show/187798",
+      "url_fetch": "https://shbabbek.com/show/187798",
+      "read_on": "2026-12-14",
+      "supports": [
+        "أربع صيغ متداولة: من الزوجة، من والد الزوجة، مضافة إلى أجل غير معين، معلقة على شرط",
+        "عبارة «أكون خائناً للأمانة ومرتكباً للجريمة المنصوص عليها بالمادة 341 عقوبات»",
+        "خطوط الضامن والشهود والمستلم",
+        "النموذج الكامل بالرقم القومي والسجل المدني",
+        "بند الخلع في الصيغة الرابعة"
+      ]
+    },
+    {
+      "id": "S7",
+      "title": "صيغة قائمة منقولات زوجية word",
+      "publisher": "مؤسسة حورس للمحاماة — المستشار عبد المجيد جابر، المحامي بالنقض",
+      "type": "law_firm_model",
+      "date_shown": "4 ديسمبر 2020 مع إضافات لاحقة",
+      "url": "https://horuslaw.com/2020/12/04/صيغة-قائمة-منقولات-زوجية-2021-word/",
+      "url_fetch": "https://horuslaw.com/2020/12/04/%d8%b5%d9%8a%d8%ba%d8%a9-%d9%82%d8%a7%d8%a6%d9%85%d8%a9-%d9%85%d9%86%d9%82%d9%88%d9%84%d8%a7%d8%aa-%d8%b2%d9%88%d8%ac%d9%8a%d8%a9-2021-word/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "الأساس القانوني: القانون المدني وقانون العقوبات",
+        "أن يكون تاريخ القائمة بعد عقد القران",
+        "الرد عيناً أو أداء القيمة عند الهلاك أو الفقد",
+        "الوصف التفصيلي لكل قطعة",
+        "التعديل باتفاق الطرفين",
+        "الشهود ليسوا شرطاً للصحة"
+      ]
+    },
+    {
+      "id": "S8",
+      "title": "صيغة قائمة منقولات زوجية جاهزة للطباعة مع أهم الشروط القانونية في مصر",
+      "publisher": "الأستاذ سعد فتحي سعد — محامي في قضايا التبديد",
+      "type": "lawyer_article",
+      "date_shown": "2025 (تحديث)",
+      "url": "https://saadfathy.com/صيغة-قائمة-منقولات-زوجية-جاهزه-للطباع/",
+      "url_fetch": "https://saadfathy.com/%D8%B5%D9%8A%D8%BA%D8%A9-%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D9%85%D9%86%D9%82%D9%88%D9%84%D8%A7%D8%AA-%D8%B2%D9%88%D8%AC%D9%8A%D9%87-%D8%AC%D8%A7%D9%87%D8%B2%D9%87-%D9%84%D9%84%D8%B7%D8%A8%D8%A7%D8%B9/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "نموذج يذكر عقد القران والقسيمة وتاريخ الزفاف والناحية",
+        "عدم التصرف بالبيع أو الرهن أو الحجز أو التنازل",
+        "المحافظة والصيانة والاستعمال بالاشتراك",
+        "الذهب بالعيار والوزن",
+        "الفواتير والصور كقرائن",
+        "تعديل القائمة باتفاق الطرفين"
+      ]
+    },
+    {
+      "id": "S9",
+      "title": "كيفية كتابة قائمة منقولات زوجية سليمة قانوناً — دليل عملي",
+      "publisher": "المستشار محمد منيب المحامي — mohamymasr.com",
+      "type": "lawyer_article",
+      "date_shown": "2 نوفمبر 2025",
+      "url": "https://mohamymasr.com/كيفية-كتابة-قائمة-منقولات-زوجية-سليمة/",
+      "url_fetch": "https://mohamymasr.com/%D9%83%D9%8A%D9%81%D9%8A%D8%A9-%D9%83%D8%AA%D8%A7%D8%A8%D8%A9-%D9%82%D8%A7%D8%A6%D9%85%D8%A9-%D9%85%D9%86%D9%82%D9%88%D9%84%D8%A7%D8%AA-%D8%B2%D9%88%D8%AC%D9%8A%D8%A9-%D8%B3%D9%84%D9%8A%D9%85%D8%A9/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "جدول البنود بأعمدة: البند/النوع/الوصف/الكمية/القيمة",
+        "الإجمالي بالأرقام والحروف",
+        "بند الإقرار والاستلام",
+        "نسختان أصليتان",
+        "الاحتفاظ بالفواتير"
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "تعرف على كيفية كتابة وتسجيل قائمة المنقولات الزوجية",
+      "publisher": "بوابة الأهرام",
+      "type": "news_procedure",
+      "date_shown": "8 يونيو 2022",
+      "url": "https://gate.ahram.org.eg/News/3543096.aspx",
+      "url_fetch": "https://gate.ahram.org.eg/News/3543096.aspx",
+      "read_on": "2026-12-14",
+      "supports": [
+        "إجراءات التوثيق بمكتب التوثيق: الأصل لا الصورة، الرسوم، الدفتر الرسمي، الميكروفيلم",
+        "رأي مخالف: ترك القائمة بلا تاريخ لتفادي سقوط العقوبة بالتقادم",
+        "رأي مخالف: عدم إدراج الذهب"
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "المادة 341 من قانون العقوبات رقم 58 لسنة 1937 — النص الساري",
+      "publisher": "فاهم قانون (نص الجريدة الرسمية، العدد 71 في 5 أغسطس 1937)",
+      "type": "statute_text",
+      "date_shown": "ساري منذ 15 أكتوبر 1937",
+      "url": "https://fahmqanon.com/laws/58-1937/341",
+      "url_fetch": "https://fahmqanon.com/laws/58-1937/341",
+      "read_on": "2026-12-14",
+      "supports": [
+        "نص المادة 341: الحبس لمن اختلس أو استعمل أو بدد مبالغ أو أمتعة أو بضائع سُلّمت له على وجه الوديعة أو الإجارة أو عارية الاستعمال أو الرهن أو بصفته وكيلاً"
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "4 نموذج قائمة منقولات زوجية جاهزة Word-PDF",
+      "publisher": "نماذج ايجي — form.projectsegy.com",
+      "type": "forms_site",
+      "date_shown": "5 مارس 2026",
+      "url": "https://form.projectsegy.com/movable-list-template/",
+      "url_fetch": "https://form.projectsegy.com/movable-list-template/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "كتابة التاريخ هجرياً وميلادياً",
+        "التوقيع على كل الأوراق",
+        "الاحتفاظ بالفواتير",
+        "التحرير أمام المأذون"
+      ]
+    },
+    {
+      "id": "S13",
+      "title": "قائمة المنقولات الزوجية في مشروع قانون الأسرة.. كيف يحمي حق الزوجة؟",
+      "publisher": "الدستور",
+      "type": "news_draft_law",
+      "date_shown": "10 سبتمبر 2026",
+      "url": "https://www.dostor.org/5697852",
+      "url_fetch": "https://www.dostor.org/5697852",
+      "read_on": "2026-12-14",
+      "supports": [
+        "نص المادة 47 من مشروع قانون الأسرة: المنقولات ملك خالص للزوجة، جواز إرفاق صورة القائمة بملحق عقد الزواج، تقدير القيمة وقت المطالبة",
+        "المشروع لا القانون الساري"
+      ]
+    },
+    {
+      "id": "S14",
+      "title": "آخر ما وصل إليه قانون الأحوال الشخصية الجديد في البرلمان",
+      "publisher": "القاهرة مباشر",
+      "type": "news_law_status",
+      "date_shown": "6 ديسمبر 2026",
+      "url": "https://www.cairomubasher.com/262764",
+      "url_fetch": "https://www.cairomubasher.com/262764",
+      "read_on": "2026-12-14",
+      "supports": [
+        "المشروع لم يُقر بعد ولم يصدر حتى ديسمبر 2026"
+      ]
+    },
+    {
+      "id": "S15",
+      "title": "قانون الأسرة الجديد صدر ولا لسه مشروع؟ وأين وصل بالظبط؟",
+      "publisher": "معالم القانون — أستاذ جمعة مندي المحامي",
+      "type": "legal_tracker",
+      "date_shown": "28 نوفمبر 2026، آخر تحديث 2 ديسمبر 2026",
+      "url": "https://maalem-alqanoon.github.io/articles/qanoon-alosra-aljadid-2026/",
+      "url_fetch": "https://maalem-alqanoon.github.io/articles/qanoon-alosra-aljadid-2026/",
+      "read_on": "2026-12-14",
+      "supports": [
+        "تسلسل زمني: إحالة المشروع 29 أبريل 2026، لم يُناقش في الجلسة العامة، لم يُنشر في الجريدة الرسمية، القوانين الحالية هي السارية"
+      ]
+    }
+  ],
+  "render_sequence": [
+    {
+      "block": "document_header",
+      "content": "document.title_ar + subtitle + header_fields"
+    },
+    {
+      "block": "parties",
+      "content": "clauses C01..C05"
+    },
+    {
+      "block": "acknowledgment",
+      "content": "C06"
+    },
+    {
+      "block": "items_schedule",
+      "content": "C07 + items_table"
+    },
+    {
+      "block": "gold",
+      "content": "C08 (if any gold)"
+    },
+    {
+      "block": "totals",
+      "content": "C09"
+    },
+    {
+      "block": "undertakings",
+      "content": "C10, C11, C12"
+    },
+    {
+      "block": "copies",
+      "content": "C13"
+    },
+    {
+      "block": "signatures",
+      "content": "C14, C15 + signatures blocks"
+    },
+    {
+      "block": "optional",
+      "content": "O01 guarantor, O02 supplementary, B01 notarisation note"
+    },
+    {
+      "block": "annexes",
+      "content": "annexes A1..A6"
+    }
+  ],
+  "counts": {
+    "clauses": 15,
+    "optional_clauses": 3,
+    "app_fields": 43,
+    "sources": 15,
+    "variations": 8
+  }
+}
