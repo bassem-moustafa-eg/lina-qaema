@@ -3725,6 +3725,25 @@
             doc.appendChild(p);
         });
 
+        /* ملاحظة اختيارية (زي التوثيق): تظهر كملاحظة، مش كبند في الإقرار */
+        (data.optional_blocks || []).forEach(function (b) {
+            var note = h('p', 'doc-note');
+            note.style.margin = '0 0 10px';
+            note.style.fontSize = '11px';
+            note.style.lineHeight = '1.7';
+            note.style.color = '#5c4a52';
+            note.style.background = '#fbf3df';
+            note.style.border = '1px solid #efe0b8';
+            note.style.borderRadius = '8px';
+            note.style.padding = '8px 10px';
+            note.textContent = (lang() === 'en'
+                ? 'Optional note — notarisation is optional: '
+                : 'ملاحظة اختيارية — التوثيق اختياري: ')
+                + (lang() === 'en' ? b.title_en : b.title_ar) + ' — '
+                + fillClause(lang() === 'en' ? b.text_en : b.text_ar, values);
+            doc.appendChild(note);
+        });
+
         var cols = data.items_table.printed_columns || [];
         var table = h('table');
         var thead = h('tr');
