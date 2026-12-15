@@ -33,6 +33,11 @@
             partner: 'الشريك', addPartner: 'ضيف شريك', inviteCode: 'كود الدعوة',
             shareWhatsapp: 'ابعت الكود على واتساب', copyCode: 'انسخ الكود',
             partnerPending: 'الكود ده لسه محدش استخدمه، ومفيش ربط لحد ما شريكك يكتبه ويوافق.',
+            itemNameRequired: 'اكتب اسم البند.',
+            unlink: 'فك الربط',
+            unlinkAsk: 'تفك الربط؟ القايمة هتتقسم تاني: كل واحد هيفضل شايف اللي هو ضافه، والتعديلات الجديدة مش هتتنقل.',
+            accountTypeTitle: 'نوع الحساب',
+            switchRole: 'غيّر نوع الحساب',
             settingsTitle: 'الإعدادات', account: 'الحساب', signIn: 'دخول', signOut: 'خروج',
             email: 'الإيميل', password: 'الباسورد', signUp: 'حساب جديد',
             admin: 'لوحة التحكم', adminOnly: 'الصفحة دي لصاحب التطبيق بس.',
@@ -75,6 +80,11 @@
             partner: 'Partner', addPartner: 'Add partner', inviteCode: 'Invite code',
             shareWhatsapp: 'Send the code on WhatsApp', copyCode: 'Copy code',
             partnerPending: 'Nobody used this code yet. Nothing is linked until your partner enters it and agrees.',
+            itemNameRequired: 'Write the item name.',
+            unlink: 'Unlink',
+            unlinkAsk: 'Unlink the two accounts? The list splits again: each of you keeps what they added, and new changes stop moving across.',
+            accountTypeTitle: 'Account type',
+            switchRole: 'Change account type',
             settingsTitle: 'Settings', account: 'Account', signIn: 'Sign in', signOut: 'Sign out',
             email: 'Email', password: 'Password', signUp: 'Create account',
             admin: 'Admin panel', adminOnly: 'This page is for the app owner only.',
@@ -493,6 +503,12 @@
 
     function applyTheme() {
         var th = (S.settings && S.settings.theme) || '';
+        /* شاشة الدخول: لو مفيش ثيم في الحساب، نستخدم آخر ثيم محفوظ على الجهاز */
+        if (!th) {
+            try { th = localStorage.getItem('lina.lastTheme') || ''; } catch (e) { th = ''; }
+        } else {
+            try { localStorage.setItem('lina.lastTheme', th); } catch (e) { /* ignore */ }
+        }
         if (roleOf() === 'merchant' && th !== 'light' && th !== 'merchant') th = 'merchant';
         /* لو لسه مختارش عريس ولا عروسة: شكل محايد للعرض بس، من غير ما يتحفظ أي دور أو ثيم */
         document.documentElement.setAttribute('data-theme', th || 'neutral');
@@ -692,6 +708,7 @@
             after: true,
             rest: [
                 ['#/partner', en ? 'Add a partner' : 'اضافه شريك'],
+                ['#/market/shop', en ? 'I am a merchant' : 'أنا تاجر'],
                 ['#/feedback', en ? 'Complaints and suggestions' : 'الشكاوي والاقتراحات'],
                 ['#/settings', t('settings')]
             ]
@@ -1178,6 +1195,7 @@
                 : 'حدّد تاريخ الجواز وLina هتعدّ الأيام وتعمل لك خطة الشهر.'));
             var cdInput = h('input', 'input');
             cdInput.type = 'date';
+            cdInput.setAttribute('lang', 'en-GB');
             cdCard.appendChild(cdInput);
             var cdSave = h('button', 'btn btn-soft btn-sm', t('save'));
             cdSave.type = 'button';
@@ -1543,17 +1561,21 @@
                 var n = (x.who || '').trim();
                 if (n && whoNames.indexOf(n) < 0) whoNames.push(n);
             });
-            if (whoNames.length) {
-                var dl = document.createElement('datalist');
-                dl.id = 'lina-who-list';
-                whoNames.slice(0, 12).forEach(function (n) {
-                    var o = document.createElement('option');
-                    o.value = n;
-                    dl.appendChild(o);
-                });
-                sheet.appendChild(dl);
-                whoInput.input.setAttribute('list', 'lina-who-list');
-            }
+            /* دايمًا combobox: أسماء البنود السابقة + صاحب الحساب + الشريك */
+            [ (S.profile && S.profile.name) || '', (S.profile && (S.profile.partnerLinkedWith || S.profile.partnerName)) || '' ].forEach(function (n) {
+                n = String(n || '').trim();
+                if (n && whoNames.indexOf(n) < 0) whoNames.push(n);
+            });
+            var dl = document.createElement('datalist');
+            dl.id = 'lina-who-list';
+            whoNames.slice(0, 12).forEach(function (n) {
+                var o = document.createElement('option');
+                o.value = n;
+                dl.appendChild(o);
+            });
+            sheet.appendChild(dl);
+            whoInput.input.setAttribute('list', 'lina-who-list');
+            whoInput.input.setAttribute('autocomplete', 'off');
             sheet.appendChild(whoInput.wrap);
 
             var paidWrap = h('label', 'row');
@@ -1665,7 +1687,7 @@
             saveBtn.type = 'button';
             saveBtn.addEventListener('click', function () {
                 var name = nameInput.input.value.trim();
-                if (name.length < 2) { err.textContent = t('required'); return; }
+                if (name.length < 2) { err.textContent = t('itemNameRequired'); return; }
                 var newPrice = Number(priceInput.input.value) || 0;
                 if (existing && Number(existing.price) !== newPrice) {
                     draft.history = (draft.history || []).concat([{
@@ -1803,6 +1825,23 @@
                 wa.rel = 'noopener';
                 card.appendChild(wa);
             }
+            var unlinkBtn = h('button', 'btn btn-danger btn-sm', t('unlink'));
+            unlinkBtn.type = 'button';
+            unlinkBtn.addEventListener('click', function () {
+                if (!confirm(t('unlinkAsk'))) return;
+                linkUnlink().then(function (res) {
+                    if (!res || !res.ok) { toast(lang() === 'en' ? 'Could not unlink now. Try again.' : 'مش قادرين نفك الربط دلوقتي. جرّب تاني.'); return; }
+                    S.profile.partnerName = '';
+                    S.profile.partnerPhone = '';
+                    S.profile.inviteCode = '';
+                    S.profile.partnerFrom = null;
+                    S.profile.partnerLinkedWith = '';
+                    save();
+                    toast(lang() === 'en' ? 'Unlinked' : 'اتفك الربط');
+                    render();
+                });
+            });
+            card.appendChild(unlinkBtn);
             var changeBtn = h('button', 'btn btn-ghost btn-sm', lang() === 'en' ? 'Change partner details' : 'تعديل بيانات الشريك');
             changeBtn.type = 'button';
             changeBtn.addEventListener('click', openPartnerSheet);
@@ -2287,6 +2326,30 @@
         }
         root.appendChild(accCard);
 
+        /* نوع الحساب: عريس / عروسة / تاجر — من غير ما يحتاج يعيد التسجيل */
+        var roleCard = h('div', 'card stack');
+        roleCard.appendChild(h('h2', '', t('accountTypeTitle')));
+        roleCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Switch any time. A merchant account gets its own shop and products.'
+            : 'تقدر تغيّره وقت ما تحب. حساب التاجر ليه متجره ومنتجاته.'));
+        var roleRow = h('div', 'row row-wrap');
+        [['groom', lang() === 'en' ? 'Groom' : 'عريس'], ['bride', lang() === 'en' ? 'Bride' : 'عروسة'], ['merchant', lang() === 'en' ? 'Merchant' : 'تاجر']].forEach(function (pair) {
+            var isOn = roleOf() === pair[0];
+            var rb = h('button', 'btn btn-sm' + (isOn ? '' : ' btn-soft'), pair[1]);
+            rb.type = 'button';
+            rb.addEventListener('click', function () {
+                if (roleOf() === pair[0]) return;
+                setRole(pair[0]);
+                save();
+                toast(lang() === 'en' ? 'Account type changed' : 'نوع الحساب اتغيّر');
+                location.hash = '#/';
+                render();
+            });
+            roleRow.appendChild(rb);
+        });
+        roleCard.appendChild(roleRow);
+        root.appendChild(roleCard);
+
         var who = h('div', 'card stack');
         var top = h('div', 'row');
         top.appendChild(h('div', 'avatar', (p.name || 'ل').charAt(0)));
@@ -2356,10 +2419,9 @@
         // الشريك موجود في الشريط الجانبي، مش محتاج كارت تاني هنا
 
 
-        if (getSession()) {
+        if (getSession() && isAdminEmail()) {
             var adm = h('div', 'card stack');
-            checkAdmin().then(function (ok) {
-                if (!ok) return;
+            (function () {
                 adm.appendChild(h('h2', '', t('admin')));
                 adm.appendChild(h('p', 'muted', lang() === 'en' ? 'Owner panel address: /#/admin' : 'لينك لوحة صاحب التطبيق: /#/admin'));
                 var admBtn = h('button', 'btn btn-soft', t('admin'));
@@ -2367,7 +2429,7 @@
                 admBtn.addEventListener('click', function () { go('#/admin'); });
                 adm.appendChild(admBtn);
                 root.appendChild(adm);
-            });
+            })();
         }
 
         if (p.accountType === 'merchant') {
@@ -2460,6 +2522,8 @@
             sheet.appendChild(h('p', 'muted', lang() === 'en' ? 'Write your partner name and number, we will make an invite code.' : 'اكتب اسم شريكك ورقمه، وهنعملك كود دعوة.'));
             var nameInput = textInput(t('partnerName'), 'text', '');
             var phoneInput = textInput(t('phone'), 'tel', '01xxxxxxxxx');
+            nameInput.input.value = (S.profile && S.profile.partnerName) || '';
+            phoneInput.input.value = (S.profile && S.profile.partnerPhone) || '';
             sheet.appendChild(nameInput.wrap);
             sheet.appendChild(phoneInput.wrap);
             var err = h('p', 'error', '');
@@ -2926,6 +2990,15 @@
     }
 
     /* تحديث حالة الربط في بيانات الحساب: مين بقى مربوط ومين لسه */
+    /* فك الربط: بيتمسح من السيرفر، والطرف التاني بيحس بيه في المزامنة اللي بعدها */
+    function linkUnlink() {
+        var headers = linkHeaders();
+        if (!headers) return Promise.resolve({ ok: false });
+        return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_unlink', {
+            method: 'POST', headers: headers, body: '{}'
+        }).then(function (r) { return r.ok ? r.json() : { ok: false }; }).catch(function () { return { ok: false }; });
+    }
+
     function syncLinkInfo() {
         var headers = linkHeaders();
         if (!headers || !LINK.id) return Promise.resolve(false);
@@ -2943,7 +3016,10 @@
                 S.profile.partnerLinkedWith = otherName;
                 changed = true;
             }
-            if (!linked && S.profile.partnerLinkedWith) { S.profile.partnerLinkedWith = ''; changed = true; }
+            if (!linked) {
+                if (S.profile.partnerLinkedWith) { S.profile.partnerLinkedWith = ''; changed = true; }
+                if (S.profile.partnerFrom && !S.profile.partnerName) { S.profile.partnerFrom = null; changed = true; }
+            }
             if (changed) {
                 try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) {}
                 render();
@@ -4501,6 +4577,25 @@
 
     routes['market'] = function (root, sub) {
         var subTab = (sub && sub[0]) || '';
+        /* حساب مش تاجر بيدخل «متجري»: نوديه على خطوة التحويل مش على السوق */
+        if (subTab === 'shop' && roleOf() !== 'merchant') {
+            var conv = h('div', 'card stack');
+            conv.appendChild(h('h1', '', lang() === 'en' ? 'Sell on Lina' : 'بيع على لينا'));
+            conv.appendChild(h('p', 'muted', lang() === 'en'
+                ? 'A merchant account gets its own shop: name, section, discount, and your products with photos and prices. Switch your account type and the shop opens right after.'
+                : 'حساب التاجر ليه متجره: اسم المحل، القسم، الخصم، ومنتجاتك بالصور والأسعار. غيّر نوع حسابك والمتجر هيفتح على طول.'));
+            var convBtn = h('button', 'btn btn-wide', lang() === 'en' ? 'Make my account a merchant account' : 'خلّي حسابي حساب تاجر');
+            convBtn.type = 'button';
+            convBtn.addEventListener('click', function () {
+                setRole('merchant');
+                save();
+                location.hash = '#/market/shop';
+                render();
+            });
+            conv.appendChild(convBtn);
+            root.appendChild(conv);
+            return;
+        }
         root.appendChild(h('h1', '', lang() === 'en' ? 'Vendors we buy from' : 'تجار نشتري منهم'));
         var phaseCard2 = h('div', 'card stack');
         phaseCard2.appendChild(h('h2', '', lang() === 'en' ? 'My stage' : 'مرحلتي'));
