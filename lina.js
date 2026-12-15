@@ -5690,6 +5690,9 @@
     } else {
         applyTheme();
         render();
+        /* القايمة المشتركة: سحب عند الفتح، ومحاولة تانية بعد ما الصفحة تستقر */
+        try { syncStart(); } catch (e) { /* ignore */ }
+        setTimeout(function () { try { syncStart(); } catch (e) { /* ignore */ } }, 2500);
     }
 
     (function bootSplash() {
