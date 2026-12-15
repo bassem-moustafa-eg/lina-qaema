@@ -2798,7 +2798,8 @@
                 var remote = row.payload || {};
                 if (idx < 0) { S.items.push(remote); changed = true; return; }
                 var localAt = S.items[idx].syncedAt || 0;
-                var remoteAt = Date.parse(row.updated_at) || 0;
+                /* وقت السيرفر هو الأساس، ووقت الدفع من الطرف التاني احتياطي */
+                var remoteAt = Math.max(Date.parse(row.updated_at) || 0, Number(remote.syncedAt) || 0);
                 if (remoteAt > localAt) { S.items[idx] = remote; changed = true; }
             });
             LINK.busy = false;
@@ -2821,7 +2822,8 @@
             headers: Object.assign({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }, headers),
             body: JSON.stringify([{
                 id: item.id, link_id: LINK.id, payload: payload,
-                deleted: false, updated_by: (getSession() || {}).userId || null
+                deleted: false, updated_at: new Date().toISOString(),
+                updated_by: (getSession() || {}).userId || null
             }])
         }).catch(function () { return null; });
     }
