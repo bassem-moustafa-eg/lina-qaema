@@ -495,10 +495,21 @@
         head.appendChild(close);
         sheet.appendChild(head);
         build(sheet, function () { back.remove(); });
+        fixDateInputs(sheet);
         back.appendChild(sheet);
         back.addEventListener('click', function (e) { if (e.target === back) back.remove(); });
         document.getElementById('overlay-root').appendChild(back);
         return back;
+    }
+
+    /* تواريخ dd/mm/yyyy في التطبيق العربي (المتصفح بياخد الشكل من lang بتاع الحقل) */
+    function fixDateInputs(scope) {
+        try {
+            var root = scope || document;
+            Array.prototype.slice.call(root.querySelectorAll('input[type=date]')).forEach(function (i) {
+                if (!i.getAttribute('lang')) i.setAttribute('lang', 'en-GB');
+            });
+        } catch (e) { /* ignore */ }
     }
 
     function applyTheme() {
@@ -557,6 +568,7 @@
         var app = document.getElementById('app');
         var gateSess = getSession();
         if (!gateSess) { renderAuthGate(app); return; }
+        setTimeout(function () { fixDateInputs(document); }, 0);
         if (gateSess && gateSess.userId) markCodeOk(gateSess.userId);
         app.innerHTML = '';
         if (path !== '/start') {
