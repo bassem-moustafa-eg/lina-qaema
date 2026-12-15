@@ -925,6 +925,7 @@
     }
 
     function textInput(labelText, type, placeholder) {
+        if (type === 'date') return dateField(labelText);
         var wrap = h('div', 'field');
         wrap.appendChild(h('div', 'label', labelText));
         var input = h('input', 'input');
@@ -933,6 +934,90 @@
         if (type === 'tel') input.inputMode = 'tel';
         wrap.appendChild(input);
         return { wrap: wrap, input: input };
+    }
+
+    /* تاريخ بصيغة يوم/شهر/سنة في كل المتصفحات: خانة نص ظاهرة + تقويم المتصفح وراها */
+    var NATIVE_DATE_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    function isoToDMY(iso) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+    }
+    function dmyToISO(txt) {
+        var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(txt || '').trim());
+        if (!m) return '';
+        var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+        if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900) return '';
+        var dt = new Date(Date.UTC(y, mo - 1, d));
+        if (dt.getUTCDate() !== d || dt.getUTCMonth() !== mo - 1) return '';
+        return String(y) + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+    }
+    function dateField(labelText) {
+        var wrap = h('div', 'field');
+        wrap.appendChild(h('div', 'label', labelText));
+        var row = h('div', 'date-field');
+        var vis = h('input', 'input date-text');
+        vis.type = 'text';
+        vis.setAttribute('inputmode', 'numeric');
+        vis.setAttribute('autocomplete', 'off');
+        vis.setAttribute('dir', 'ltr');
+        vis.placeholder = 'dd/mm/yyyy';
+        vis.maxLength = 10;
+        var native = h('input', 'date-native');
+        native.type = 'date';
+        native.setAttribute('aria-label', 'calendar');
+        native.setAttribute('tabindex', '-1');
+        var btn = h('span', 'date-btn', '▾');
+        row.appendChild(vis);
+        row.appendChild(btn);
+        row.appendChild(native);
+        wrap.appendChild(row);
+
+        var syncing = false;
+        function paint() {
+            if (syncing) return;
+            syncing = true;
+            vis.value = isoToDMY(NATIVE_DATE_VALUE.get.call(native));
+            syncing = false;
+        }
+        Object.defineProperty(native, 'value', {
+            configurable: true,
+            get: function () { return NATIVE_DATE_VALUE.get.call(native); },
+            set: function (v) {
+                NATIVE_DATE_VALUE.set.call(native, v || '');
+                paint();
+            }
+        });
+        native.addEventListener('change', paint);
+        native.addEventListener('input', paint);
+        vis.addEventListener('input', function () {
+            if (syncing) return;
+            var raw = vis.value;
+            if (raw.indexOf('/') === -1) {
+                var dg = raw.replace(/[^0-9]/g, '').slice(0, 8);
+                var out = dg.slice(0, 2);
+                if (dg.length > 2) out += '/' + dg.slice(2, 4);
+                if (dg.length > 4) out += '/' + dg.slice(4, 8);
+                raw = out;
+            }
+            syncing = true;
+            vis.value = raw.slice(0, 10);
+            syncing = false;
+            var iso = dmyToISO(vis.value);
+            if (iso) {
+                NATIVE_DATE_VALUE.set.call(native, iso);
+                native.dispatchEvent(new Event('input', { bubbles: false }));
+                native.dispatchEvent(new Event('change', { bubbles: false }));
+            } else {
+                NATIVE_DATE_VALUE.set.call(native, '');
+            }
+        });
+        vis.addEventListener('blur', function () {
+            var iso = dmyToISO(vis.value);
+            if (!iso && vis.value) { vis.classList.add('bad'); } else { vis.classList.remove('bad'); }
+            paint();
+        });
+        paint();
+        return { wrap: wrap, input: native, visible: vis };
     }
 
     function pickAvatar() {
@@ -1205,10 +1290,9 @@
             cdCard.appendChild(h('p', 'muted', lang() === 'en'
                 ? 'Pick your wedding date and Lina counts the days and builds the month plan.'
                 : 'حدّد تاريخ الجواز وLina هتعدّ الأيام وتعمل لك خطة الشهر.'));
-            var cdInput = h('input', 'input');
-            cdInput.type = 'date';
-            cdInput.setAttribute('lang', 'en-GB');
-            cdCard.appendChild(cdInput);
+            var cdField = dateField(lang() === 'en' ? 'Wedding date' : 'تاريخ الجواز');
+            var cdInput = cdField.input;
+            cdCard.appendChild(cdField.wrap);
             var cdSave = h('button', 'btn btn-soft btn-sm', t('save'));
             cdSave.type = 'button';
             cdSave.addEventListener('click', function () {
