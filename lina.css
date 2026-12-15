@@ -437,7 +437,7 @@ p { margin: 0; line-height: 1.8; }
     left: 50%;
     bottom: 96px;
     transform: translateX(-50%);
-    z-index: 90;
+    z-index: 10001;
     background: var(--card);
     color: var(--text);
     border: 1px solid var(--line);

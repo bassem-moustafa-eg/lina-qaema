@@ -217,7 +217,7 @@
             var parsed = JSON.parse(raw);
             var base = defaults();
             base.profile = parsed.profile || null;
-            base.budget = parsed.budget || 500000;
+            base.budget = parsed.budget || 0;
             base.items = parsed.items || [];
             base.products = parsed.products || [];
             base.merchant = parsed.merchant || null;
@@ -1050,11 +1050,13 @@
         var head = h('div', 'card row');
         var headMain = h('div', 'item-main');
         headMain.appendChild(h('div', 'item-name', money(tot.total) + ' ' + cur() + ' · ' + itemsCount(S.items.length)));
-        headMain.appendChild(h('div', 'item-sub', (lang() === 'en' ? 'Left in budget: ' : 'فاضل من الميزانية: ') + money(tot.left) + ' ' + cur()));
+        headMain.appendChild(h('div', 'item-sub', (Number(S.budget) || 0)
+            ? ((lang() === 'en' ? 'Left in budget: ' : 'فاضل من الميزانية: ') + money(tot.left) + ' ' + cur())
+            : (lang() === 'en' ? 'No budget set yet' : 'لسه محددتش ميزانية')));
         head.appendChild(headMain);
         var pdfBtn = h('button', 'btn btn-sm', lang() === 'en' ? 'Download PDF' : 'حمّل PDF');
         pdfBtn.type = 'button';
-        pdfBtn.addEventListener('click', function () { go('#/doc'); });
+        pdfBtn.addEventListener('click', function () { downloadListPdf(pdfBtn); });
         head.appendChild(pdfBtn);
         root.appendChild(head);
 
@@ -2179,6 +2181,24 @@
         })();
     };
 
+    var BUDGET_NAME_PAIRS = [
+        ['القاعة والأكل', 'Venue and food'], ['الفستان والبدلة', 'The dress and the suit'],
+        ['الشبكة', 'The shabka'], ['الشقة والأثاث', 'Home and furniture'], ['التصوير', 'Photography'],
+        ['الدي جي والزفة', 'DJ and zafla'], ['الكوافير والميك أب', 'Hair and make-up'],
+        ['الورق والمنقولات والمأذون', 'Papers and the maʾzoon'], ['النقل والانتقالات', 'Transport'],
+        ['منوعات', 'Other'], ['بند جديد', 'New line']
+    ];
+    /* الاسم بيتخزن مرة واحدة وقت الإنشاء، فلازم يترجم وقت العرض عشان مايفضلش إنجليزي جوه واجهة عربي */
+    function localizeLineName(name) {
+        var txt = String(name || '');
+        for (var i = 0; i < BUDGET_NAME_PAIRS.length; i++) {
+            if (txt === BUDGET_NAME_PAIRS[i][0] || txt === BUDGET_NAME_PAIRS[i][1]) {
+                return lang() === 'en' ? BUDGET_NAME_PAIRS[i][1] : BUDGET_NAME_PAIRS[i][0];
+            }
+        }
+        return txt;
+    }
+
     function budgetDefaults() {
         var en = lang() === 'en';
         return [
@@ -2224,6 +2244,11 @@
             render();
         });
         top.appendChild(budInput.wrap);
+        if (!fullBudget) {
+            top.appendChild(h('div', 'tiny', en
+                ? 'No budget set yet. Write the full amount and the lines get their share.'
+                : 'لسه محددتش ميزانية. اكتب المبلغ الكامل والبنود هتاخد نصيبها.'));
+        }
 
         var nums = h('div', 'row');
         [
@@ -2284,7 +2309,7 @@
             var blk = h('div', 'stack');
             blk.style.gap = '8px';
             var nameIn = textInput(en ? 'Line' : 'البند', 'text', '');
-            nameIn.input.value = line.name || '';
+            nameIn.input.value = localizeLineName(line.name || '');
             nameIn.input.addEventListener('change', function () {
                 line.name = nameIn.input.value.trim();
                 save();
@@ -2598,7 +2623,9 @@
         });
         backupCard.appendChild(impBtn);
         backupCard.appendChild(pick);
-        backupCard.appendChild(h('p', 'muted', 'الاسترجاع بيستبدل القايمة اللي عندك بالنسخة اللي في الملف. خد نسخة قبل ما تسترجع لو مش متأكد.'));
+        backupCard.appendChild(h('p', 'muted', lang() === 'en'
+            ? 'Restoring replaces the list you have now with the copy inside the file. Take a backup first if you are not sure.'
+            : 'الاسترجاع بيستبدل القايمة اللي عندك بالنسخة اللي في الملف. خد نسخة قبل ما تسترجع لو مش متأكد.'));
         root.appendChild(backupCard);
 
     };
@@ -2644,6 +2671,33 @@
                 render();
             });
             sheet.appendChild(btn);
+            if (existing && existing.id) {
+                var delBtn = h('button', 'btn btn-ghost btn-wide', lang() === 'en' ? 'Delete my shop' : 'امسح متجري');
+                delBtn.type = 'button';
+                delBtn.style.color = '#c0305f';
+                delBtn.style.marginTop = '8px';
+                delBtn.addEventListener('click', function () {
+                    var ask = lang() === 'en'
+                        ? 'Delete the shop and every product in it? This cannot be undone.'
+                        : 'تمسح المتجر وكل المنتجات اللي فيه؟ مش هينفع ترجع بعدها.';
+                    if (!confirm(ask)) return;
+                    delBtn.disabled = true;
+                    sbFetch('merchant_shops?id=eq.' + encodeURIComponent(existing.id), { method: 'DELETE' }).then(function (res) {
+                        delBtn.disabled = false;
+                        if (!res.ok) {
+                            err.textContent = lang() === 'en' ? 'Could not delete it now. Try again in a moment.' : 'مش قادر أمسح دلوقتي. جرّب تاني بعد لحظة.';
+                            return;
+                        }
+                        close();
+                        toast(lang() === 'en' ? 'Your shop was deleted.' : 'متجرك اتمسح.');
+                        render();
+                    }, function () {
+                        delBtn.disabled = false;
+                        err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.';
+                    });
+                });
+                sheet.appendChild(delBtn);
+            }
         });
     }
 
@@ -3769,12 +3823,37 @@
 
         function saveDeed() {
             var problem = collect();
-            if (problem) { err.textContent = problem; return problem; }
+            if (problem) { err.textContent = problem; toast(problem); return problem; }
             S.deedReviewedSig = deedSig();
             save();
             render();
             toast(t('saved'));
             return '';
+        }
+
+        function exportPdfLang(targetLang, btn) {
+            var cur = lang();
+            if (targetLang === cur) { runExport(btn); return; }
+            var problem = collect();
+            if (problem) { toast(problem); return; }
+            if (S.deedReviewedSig !== deedSig()) {
+                toast(cur === 'en' ? 'Save the list first.' : 'احفظ القايمة الأول.');
+                return;
+            }
+            S.settings.lang = targetLang;
+            save();
+            render();
+            setTimeout(function () {
+                buildDocPdf().then(function (info) {
+                    toast((STR[targetLang] || STR.ar).pdfDone.replace('{n}', info.pages));
+                }, function () {
+                    toast('مش عارفين نطلع الـPDF دلوقتي. جرّب تاني بعد لحظة.');
+                }).then(function () {
+                    S.settings.lang = cur;
+                    save();
+                    render();
+                });
+            }, 600);
         }
 
         function runExport(btn) {
@@ -3942,9 +4021,21 @@
         barSave.type = 'button';
         barSave.addEventListener('click', function () { saveDeed(); });
         bar.appendChild(barSave);
+        var pdfLang = lang();
+        var pdfLangSel = h('select', 'select');
+        pdfLangSel.style.maxWidth = '104px';
+        pdfLangSel.style.flex = '0 0 auto';
+        [['ar', lang() === 'en' ? 'Arabic' : 'عربي'], ['en', 'English']].forEach(function (o) {
+            var op = h('option', '', o[1]);
+            op.value = o[0];
+            if (o[0] === pdfLang) op.selected = true;
+            pdfLangSel.appendChild(op);
+        });
+        pdfLangSel.addEventListener('change', function () { pdfLang = pdfLangSel.value; });
+        bar.appendChild(pdfLangSel);
         var barPdf = h('button', 'btn btn-sm', t('downloadPdf'));
         barPdf.type = 'button';
-        barPdf.addEventListener('click', function () { exportNow(barPdf); });
+        barPdf.addEventListener('click', function () { exportPdfLang(pdfLang, barPdf); });
         bar.appendChild(barPdf);
         root.appendChild(bar);
         document.body.classList.add('has-docbar');
@@ -4226,8 +4317,80 @@
         });
     }
 
-    function buildDocPdf() {
-        var doc = $('.doc');
+    /* PDF القايمة من شاشة القايمة نفسها، من غير ما ننقل المستخدم لصفحة تانية */
+    function downloadListPdf(btn) {
+        var en = lang() === 'en';
+        var items = S.items || [];
+        if (!items.length) { toast(en ? 'Add a few items first.' : 'ضيف بنود الأول.'); return; }
+        var label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = t('preparing');
+        var holder = h('div', 'doc');
+        holder.setAttribute('dir', isRTL() ? 'rtl' : 'ltr');
+        holder.style.position = 'fixed';
+        holder.style.left = '-10000px';
+        holder.style.top = '0';
+        holder.style.width = '800px';
+        holder.style.background = '#ffffff';
+        holder.style.padding = '28px';
+        holder.appendChild(h('h1', '', en ? 'Wedding preparation list' : 'قايمة تجهيز الجواز'));
+        var who = (S.profile && S.profile.name) || '';
+        var metaTxt = who + (who ? ' · ' : '') + new Date().toLocaleDateString('en-GB');
+        var meta = h('div', '', metaTxt);
+        meta.style.cssText = 'color:#666;font-size:12px;margin:0 0 14px';
+        holder.appendChild(meta);
+        var table = h('table');
+        table.style.cssText = 'width:100%;border-collapse:collapse;font-size:13px';
+        var thead = h('thead');
+        var trh = h('tr');
+        (en ? ['Item', 'Qty', 'Price', 'Who pays', 'Total'] : ['البند', 'العدد', 'السعر', 'مين هيدفع', 'الإجمالي']).forEach(function (x) {
+            var th = h('th', '', x);
+            th.style.cssText = 'text-align:' + (isRTL() ? 'right' : 'left') + ';padding:8px 6px;border-bottom:2px solid #e889a8;font-size:12px';
+            trh.appendChild(th);
+        });
+        thead.appendChild(trh);
+        table.appendChild(thead);
+        var tb = h('tbody');
+        var total = 0;
+        items.forEach(function (it) {
+            var qty = Number(it.qty) || 1;
+            var price = Number(it.price) || 0;
+            var line = qty * price;
+            total += line;
+            var tr = h('tr');
+            [String(it.name || ''), String(qty), money(price), String(it.who || ''), money(line)].forEach(function (v) {
+                var td = h('td', '', v);
+                td.style.cssText = 'padding:7px 6px;border-bottom:1px solid #eee';
+                tr.appendChild(td);
+            });
+            tb.appendChild(tr);
+        });
+        table.appendChild(tb);
+        holder.appendChild(table);
+        var totRow = h('div', '', (en ? 'Total: ' : 'الإجمالي: ') + money(total) + ' ' + cur());
+        totRow.style.cssText = 'margin-top:14px;font-weight:800;font-size:15px';
+        holder.appendChild(totRow);
+        if (Number(S.budget)) {
+            var leftRow = h('div', '', (en ? 'Left in budget: ' : 'فاضل من الميزانية: ') + money(Number(S.budget) - total) + ' ' + cur());
+            leftRow.style.cssText = 'margin-top:6px;font-size:13px;color:#666';
+            holder.appendChild(leftRow);
+        }
+        document.body.appendChild(holder);
+        buildDocPdf(holder).then(function (info) {
+            if (holder.parentNode) holder.remove();
+            btn.disabled = false;
+            btn.textContent = label;
+            toast(t('pdfDone').replace('{n}', info.pages));
+        }, function () {
+            if (holder.parentNode) holder.remove();
+            btn.disabled = false;
+            btn.textContent = label;
+            toast(en ? 'Could not build the PDF now. Try again in a moment.' : 'مش عارفين نطلع الـPDF دلوقتي. جرّب تاني بعد لحظة.');
+        });
+    }
+
+    function buildDocPdf(target) {
+        var doc = target || $('.doc');
         if (!doc) return Promise.reject(new Error('no-doc'));
         return loadScriptOnce('./vendor/html2canvas.min.js')
             .then(function () { return loadScriptOnce('./vendor/jspdf.umd.min.js'); })
@@ -5906,7 +6069,7 @@
             art.addEventListener('error', hide);
             if (art.complete && art.naturalWidth) { /* loaded already */ }
         }
-        setTimeout(hide, 1600);
+        setTimeout(hide, 700);
     })();
 
     if ('serviceWorker' in navigator) {
