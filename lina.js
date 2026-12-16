@@ -2977,6 +2977,7 @@
 
     /* بنفضّي بيانات الشريك المحفوظة محليًا لما السيرفر يقول مفيش ربط خلاص */
     function clearPartnerLocal() {
+        if (!S || !S.profile) return false;
         var wasLinked = !!(S.profile.partnerLinkedWith || S.profile.partnerFrom);
         if (!wasLinked) return false;
         S.profile.partnerLinkedWith = '';
@@ -3209,7 +3210,7 @@
     function syncStart() {
         if (!getSession()) return;
         syncLinkId().then(function (id) {
-            if (!id) { if (LINK.checked) clearPartnerLocal(); return; }
+            if (!id) { if (LINK.checked) { try { clearPartnerLocal(); } catch (e) {} } return; }
             syncLinkInfo();
             syncPull();
             syncSubscribe();
