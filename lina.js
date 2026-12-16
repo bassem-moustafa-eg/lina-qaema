@@ -1910,6 +1910,12 @@
 
     function buildPartnerCard() {
         var p = S.profile || {};
+        if (LINK.checked && !LINK.id && (p.partnerLinkedWith || p.partnerFrom) && !LINK.clearedOnce) {
+            /* السيرفر بيقول مفيش ربط خلاص: بنمسح الأثر القديم قبل ما نرسم الشاشة */
+            LINK.clearedOnce = true;
+            clearPartnerLocal();
+            p = S.profile || {};
+        }
         var card = h('div', 'card stack');
         card.appendChild(h('h2', '', t('partner')));
         card.appendChild(h('p', 'muted', lang() === 'en'
@@ -3008,10 +3014,13 @@
             method: 'POST', headers: headers, body: '{}'
         }).then(function (r) {
             if (!r.ok) return null;
-            return r.json().then(function (v) {
+            /* السيرفر رد: يعني إحنا عارفين دلوقتي إذا كان فيه ربط أو لأ */
+            LINK.checked = true;
+            return r.text().then(function (t) {
+                var v = null;
+                try { v = t ? JSON.parse(t) : null; } catch (e) { v = null; }
                 var id = typeof v === 'string' ? v : (Array.isArray(v) ? v[0] : v);
                 LINK.id = (typeof id === 'string' && id) ? id : null;
-                LINK.checked = true;
                 return LINK.id;
             });
         }).catch(function () { return null; });

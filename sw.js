@@ -1,5 +1,5 @@
 /* لينا — service worker: بيجيب آخر نسخة من النت الأول، ويرجع للكاش لو النت قطع */
-const CACHE = 'lina-shell-v122';
+const CACHE = 'lina-shell-v123';
 const SHELL = [
     './',
     './index.html',
