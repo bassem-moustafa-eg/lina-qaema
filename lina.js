@@ -3161,7 +3161,21 @@
             headers: headers
         }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
             var row = rows && rows[0];
-            if (!row) return false;
+            if (!row) {
+                /* الربط اتشال من الطرف التاني: بنفضّي بيانات الشريك هنا كمان */
+                var wasLinked = !!(S.profile.partnerLinkedWith || S.profile.partnerName || S.profile.partnerFrom);
+                if (S.profile.partnerLinkedWith) S.profile.partnerLinkedWith = '';
+                if (S.profile.partnerName) S.profile.partnerName = '';
+                if (S.profile.partnerPhone) S.profile.partnerPhone = '';
+                if (S.profile.inviteCode) S.profile.inviteCode = '';
+                if (S.profile.partnerFrom) S.profile.partnerFrom = null;
+                LINK.id = '';
+                if (wasLinked) {
+                    try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) {}
+                    render();
+                }
+                return false;
+            }
             var sess = getSession() || {};
             var iAmOwner = row.owner_id === sess.userId;
             var otherName = iAmOwner ? row.partner_name : row.owner_name;
