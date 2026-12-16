@@ -1,5 +1,5 @@
 /* لينا — service worker: بيجيب آخر نسخة من النت الأول، ويرجع للكاش لو النت قطع */
-const CACHE = 'lina-shell-v124';
+const CACHE = 'lina-shell-v125';
 const SHELL = [
     './',
     './index.html',
@@ -36,7 +36,8 @@ function isFresh(request, url) {
 async function networkFirst(request) {
     const cache = await caches.open(CACHE);
     try {
-        const response = await fetch(request);
+        /* بنسأل السيرفر دايمًا بدل ما ناخد نسخة قديمة من كاش المتصفح */
+        const response = await fetch(request, { cache: 'no-cache' });
         if (response && response.ok) cache.put(request, response.clone());
         return response;
     } catch (error) {
