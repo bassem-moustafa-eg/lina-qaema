@@ -2678,6 +2678,31 @@
                 render();
             });
             sheet.appendChild(btn);
+            if (S.profile && (S.profile.partnerName || S.profile.partnerFrom || S.profile.partnerLinkedWith)) {
+                var unlinkInSheet = h('button', 'btn btn-ghost btn-wide', lang() === 'en' ? 'Unlink' : 'فك الربط');
+                unlinkInSheet.type = 'button';
+                unlinkInSheet.style.color = '#c0305f';
+                unlinkInSheet.style.marginTop = '8px';
+                unlinkInSheet.addEventListener('click', function () {
+                    if (!confirm(t('unlinkAsk'))) return;
+                    linkUnlink().then(function (res) {
+                        if (!res || !res.ok) {
+                            toast(lang() === 'en' ? 'Could not unlink now. Try again.' : 'مش قادرين نفك الربط دلوقتي. جرّب تاني.');
+                            return;
+                        }
+                        S.profile.partnerName = '';
+                        S.profile.partnerPhone = '';
+                        S.profile.inviteCode = '';
+                        S.profile.partnerFrom = null;
+                        S.profile.partnerLinkedWith = '';
+                        save();
+                        close();
+                        toast(lang() === 'en' ? 'Unlinked' : 'اتفك الربط');
+                        render();
+                    });
+                });
+                sheet.appendChild(unlinkInSheet);
+            }
         });
     }
 
