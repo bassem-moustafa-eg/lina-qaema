@@ -560,6 +560,13 @@
     function render() {
         applyTheme();
         var path = (location.hash || '#/').replace(/^#/, '');
+        /* شيت مفتوح من شاشة تانية مايفضلش عارض الشاشة الجديدة */
+        if (window.__linaPath !== path) {
+            window.__linaPath = path;
+            var ovRoot = document.getElementById('overlay-root');
+            if (ovRoot) ovRoot.innerHTML = '';
+            document.body.classList.remove('has-docbar');
+        }
         if (!S.profile && path !== '/start') path = '/start';
         if (S.profile && path === '/start') path = '/';
         var parts = path.split('/').filter(Boolean);
@@ -652,7 +659,7 @@
 
     function govSelect(current) {
         var sel = h('select', 'select');
-        var ph = h('option', '', 'اختار محافظتك');
+        var ph = h('option', '', lang() === 'en' ? 'Choose your governorate' : 'اختار محافظتك');
         ph.value = '';
         sel.appendChild(ph);
         GOVS.forEach(function (g) {
@@ -1190,7 +1197,7 @@
             var guestName = (window.__linaGuestClaim.profile && window.__linaGuestClaim.profile.name) || '';
             claimCard.appendChild(h('p', 'muted', lang() === 'en'
                 ? 'There is a list saved on this phone' + (guestName ? ' for ' + guestName : '') + '. Do you want to move it into this account?'
-                : 'فيه قايمة محفوظة على التليفون ده' + (guestName ? ' باسم ' + guestName : '') + '. تحب تنقلها للحساب ده؟'));
+                : 'فيه قايمة محفوظة على التليفون ده' + (guestName ? ' لـ«' + guestName + '»' : '') + '. تحب تنقلها للحساب ده؟'));
             var claimRow = h('div', 'row row-wrap');
             var claimYes = h('button', 'btn btn-sm', lang() === 'en' ? 'Yes, move it here' : 'أيوه، انقلها');
             claimYes.type = 'button';
@@ -2671,33 +2678,6 @@
                 render();
             });
             sheet.appendChild(btn);
-            if (existing && existing.id) {
-                var delBtn = h('button', 'btn btn-ghost btn-wide', lang() === 'en' ? 'Delete my shop' : 'امسح متجري');
-                delBtn.type = 'button';
-                delBtn.style.color = '#c0305f';
-                delBtn.style.marginTop = '8px';
-                delBtn.addEventListener('click', function () {
-                    var ask = lang() === 'en'
-                        ? 'Delete the shop and every product in it? This cannot be undone.'
-                        : 'تمسح المتجر وكل المنتجات اللي فيه؟ مش هينفع ترجع بعدها.';
-                    if (!confirm(ask)) return;
-                    delBtn.disabled = true;
-                    sbFetch('merchant_shops?id=eq.' + encodeURIComponent(existing.id), { method: 'DELETE' }).then(function (res) {
-                        delBtn.disabled = false;
-                        if (!res.ok) {
-                            err.textContent = lang() === 'en' ? 'Could not delete it now. Try again in a moment.' : 'مش قادر أمسح دلوقتي. جرّب تاني بعد لحظة.';
-                            return;
-                        }
-                        close();
-                        toast(lang() === 'en' ? 'Your shop was deleted.' : 'متجرك اتمسح.');
-                        render();
-                    }, function () {
-                        delBtn.disabled = false;
-                        err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.';
-                    });
-                });
-                sheet.appendChild(delBtn);
-            }
         });
     }
 
@@ -4758,6 +4738,33 @@
                 });
             });
             sheet.appendChild(btn);
+            if (existing && existing.id) {
+                var delBtn = h('button', 'btn btn-ghost btn-wide', lang() === 'en' ? 'Delete my shop' : 'امسح متجري');
+                delBtn.type = 'button';
+                delBtn.style.color = '#c0305f';
+                delBtn.style.marginTop = '8px';
+                delBtn.addEventListener('click', function () {
+                    var ask = lang() === 'en'
+                        ? 'Delete the shop and every product in it? This cannot be undone.'
+                        : 'تمسح المتجر وكل المنتجات اللي فيه؟ مش هينفع ترجع بعدها.';
+                    if (!confirm(ask)) return;
+                    delBtn.disabled = true;
+                    sbFetch('merchant_shops?id=eq.' + encodeURIComponent(existing.id), { method: 'DELETE' }).then(function (res) {
+                        delBtn.disabled = false;
+                        if (!res.ok) {
+                            err.textContent = lang() === 'en' ? 'Could not delete it now. Try again in a moment.' : 'مش قادر أمسح دلوقتي. جرّب تاني بعد لحظة.';
+                            return;
+                        }
+                        close();
+                        toast(lang() === 'en' ? 'Your shop was deleted.' : 'متجرك اتمسح.');
+                        render();
+                    }, function () {
+                        delBtn.disabled = false;
+                        err.textContent = lang() === 'en' ? 'Sign in first from Settings.' : 'سجّل دخولك الأول من الإعدادات.';
+                    });
+                });
+                sheet.appendChild(delBtn);
+            }
         });
     }
 
