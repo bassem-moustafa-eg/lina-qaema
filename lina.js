@@ -2973,7 +2973,21 @@
     /* ---------------- القايمة المشتركة بين الحسابين ----------------
        البنود بتتخزن في جدول واحد للطرفين، وأي تغيير سعر بيتسجل باسم اللي غيّره.
        مفيش أي حاجة بتحصل غير لما الحسابين يبقوا مربوطين فعلاً (link). */
-    var LINK = { id: null, busy: false, ws: null, timer: null, hb: null };
+    var LINK = { id: null, busy: false, ws: null, timer: null, hb: null, checked: false };
+
+    /* بنفضّي بيانات الشريك المحفوظة محليًا لما السيرفر يقول مفيش ربط خلاص */
+    function clearPartnerLocal() {
+        var wasLinked = !!(S.profile.partnerLinkedWith || S.profile.partnerFrom);
+        if (!wasLinked) return false;
+        S.profile.partnerLinkedWith = '';
+        S.profile.partnerName = '';
+        S.profile.partnerPhone = '';
+        S.profile.inviteCode = '';
+        S.profile.partnerFrom = null;
+        try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) {}
+        render();
+        return true;
+    }
 
     function linkHeaders() {
         var sess = getSession();
@@ -2991,10 +3005,14 @@
         if (!headers) return Promise.resolve(null);
         return fetch(SUPABASE_URL + '/rest/v1/rpc/lina_my_link', {
             method: 'POST', headers: headers, body: '{}'
-        }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
-            var id = typeof v === 'string' ? v : (Array.isArray(v) ? v[0] : v);
-            LINK.id = (typeof id === 'string' && id) ? id : null;
-            return LINK.id;
+        }).then(function (r) {
+            if (!r.ok) return null;
+            return r.json().then(function (v) {
+                var id = typeof v === 'string' ? v : (Array.isArray(v) ? v[0] : v);
+                LINK.id = (typeof id === 'string' && id) ? id : null;
+                LINK.checked = true;
+                return LINK.id;
+            });
         }).catch(function () { return null; });
     }
 
@@ -3163,17 +3181,8 @@
             var row = rows && rows[0];
             if (!row) {
                 /* الربط اتشال من الطرف التاني: بنفضّي بيانات الشريك هنا كمان */
-                var wasLinked = !!(S.profile.partnerLinkedWith || S.profile.partnerName || S.profile.partnerFrom);
-                if (S.profile.partnerLinkedWith) S.profile.partnerLinkedWith = '';
-                if (S.profile.partnerName) S.profile.partnerName = '';
-                if (S.profile.partnerPhone) S.profile.partnerPhone = '';
-                if (S.profile.inviteCode) S.profile.inviteCode = '';
-                if (S.profile.partnerFrom) S.profile.partnerFrom = null;
                 LINK.id = '';
-                if (wasLinked) {
-                    try { localStorage.setItem(bucketKey(), JSON.stringify(S)); } catch (e) {}
-                    render();
-                }
+                clearPartnerLocal();
                 return false;
             }
             var sess = getSession() || {};
@@ -3200,7 +3209,7 @@
     function syncStart() {
         if (!getSession()) return;
         syncLinkId().then(function (id) {
-            if (!id) return;
+            if (!id) { if (LINK.checked) clearPartnerLocal(); return; }
             syncLinkInfo();
             syncPull();
             syncSubscribe();
